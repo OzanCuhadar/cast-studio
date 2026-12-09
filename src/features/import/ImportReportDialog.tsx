@@ -5,6 +5,8 @@
  *   the engineer's own key) and the check page opens; or the report is just imported.
  * - The sample report: the AI analysis demo (scripted, see examples/sampleReport.ts).
  * - The Tempe crash: a real NTSB report with a recorded Claude draft (examples/tempeExample.ts).
+ * With target "current" the reports are added to the open analysis instead (free), and the
+ * report panel opens so the engineer can highlight and link sentences themselves.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -17,6 +19,7 @@ import { createEmptyProject } from '../../model/operations';
 import type { Project } from '../../model/schema';
 import { DraftChooser } from './DraftChooser';
 import { useProjectStore } from '../../store/projectStore';
+import { useUiStore } from '../../store/uiStore';
 
 /** The AI demo's fake progress. */
 const DEMO_STEPS = [
@@ -45,8 +48,19 @@ export function DemoBadge() {
 
 type Run = { kind: 'files' | 'demo' | 'tempe'; names: string[]; step: number; error?: string };
 
-export function ImportReportDialog({ onClose }: { onClose: () => void }) {
+export function ImportReportDialog({
+  onClose,
+  target = 'new',
+}: {
+  onClose: () => void;
+  /** "new": a new analysis from the report (Home). "current": add it to the open analysis. */
+  target?: 'new' | 'current';
+}) {
   const openProject = useProjectStore((s) => s.openProject);
+  const addReports = useProjectStore((s) => s.addReports);
+  const browseReport = useUiStore((s) => s.browseReport);
+  /** "current": the names of the reports just added. */
+  const [added, setAdded] = useState<string[] | null>(null);
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
@@ -66,6 +80,11 @@ export function ImportReportDialog({ onClose }: { onClose: () => void }) {
     try {
       const reports = await readReports(files);
       setRun({ kind: 'files', names, step: 1 });
+      if (target === 'current') {
+        addReports(reports);
+        setAdded(reports.map((r) => r.name));
+        return;
+      }
       const name = (names[0] ?? 'Imported report').replace(/\.[^.]+$/, '');
       setRun({ kind: 'files', names, step: 2 });
       setImported({ ...createEmptyProject(name), reports });
@@ -133,7 +152,30 @@ export function ImportReportDialog({ onClose }: { onClose: () => void }) {
           Import accident report
         </h2>
 
-        {imported ? (
+        {added ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm font-semibold">✓ Added: {added.join(', ')}</p>
+            <p className="text-sm text-ink-soft">
+              The report opens on the right. Click a sentence or select text, then use “Link to…” to
+              connect it to a box, arrow, hazard or any other item, or “+ New item…” to create one
+              from it.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={onClose}>
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  browseReport();
+                  onClose();
+                }}
+              >
+                Highlight it myself →
+              </Button>
+            </div>
+          </div>
+        ) : imported ? (
           <div className="mt-3">
             <p className="mb-3 text-sm font-semibold">
               ✓ {imported.reports.map((r) => r.name).join(', ')}
@@ -155,8 +197,7 @@ export function ImportReportDialog({ onClose }: { onClose: () => void }) {
           <>
             <p className="mt-2 text-sm text-ink-soft">
               Choose one or more report files (PDF, Word .docx or text). They are read in your
-              browser, split into numbered sentences, and nothing is uploaded. Then use “Show in
-              report” at every step to find what the report says.
+              browser, split into numbered sentences, and nothing is uploaded. Free for everyone.
             </p>
             {run?.error && (
               <p
@@ -164,6 +205,11 @@ export function ImportReportDialog({ onClose }: { onClose: () => void }) {
                 role="alert"
               >
                 ! {run.error}
+              </p>
+            )}
+            {target === 'current' && (
+              <p className="mt-2 text-sm text-ink-soft">
+                The report is added to this analysis; nothing in it changes.
               </p>
             )}
             <div className="mt-5 flex flex-wrap gap-2">
@@ -187,30 +233,36 @@ export function ImportReportDialog({ onClose }: { onClose: () => void }) {
               }}
             />
 
-            <div className="mt-6 rounded-xl border border-line bg-mist/50 p-3">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold">Try the AI analysis (Pro)</p>
-                <DemoBadge />
-              </div>
-              <p className="mt-1 text-xs text-ink-soft">
-                See how Pro drafts the CAST and checks it against a report, using a built-in sample
-                report about a water tank overflow.
-              </p>
-              <Button className="mt-2" onClick={runDemo}>
-                Use the sample report
-              </Button>
-            </div>
+            {target === 'new' && (
+              <>
+                <div className="mt-6 rounded-xl border border-line bg-mist/50 p-3">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold">Try the AI analysis (Pro)</p>
+                    <DemoBadge />
+                  </div>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    See how Pro drafts the CAST and checks it against a report, using a built-in
+                    sample report about a water tank overflow.
+                  </p>
+                  <Button className="mt-2" onClick={runDemo}>
+                    Use the sample report
+                  </Button>
+                </div>
 
-            <div className="mt-3 rounded-xl border border-line bg-mist/50 p-3">
-              <p className="text-sm font-semibold">Real report: Tempe crash (drafted by Claude)</p>
-              <p className="mt-1 text-xs text-ink-soft">
-                The NTSB report on the 2018 Uber self-driving test crash, with the CAST draft Claude
-                made from it. Recorded, so it opens without internet or Claude usage.
-              </p>
-              <Button className="mt-2" onClick={() => void openTempe()}>
-                Open the Tempe example
-              </Button>
-            </div>
+                <div className="mt-3 rounded-xl border border-line bg-mist/50 p-3">
+                  <p className="text-sm font-semibold">
+                    Real report: Tempe crash (drafted by Claude)
+                  </p>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    The NTSB report on the 2018 Uber self-driving test crash, with the CAST draft
+                    Claude made from it. Recorded, so it opens without internet or Claude usage.
+                  </p>
+                  <Button className="mt-2" onClick={() => void openTempe()}>
+                    Open the Tempe example
+                  </Button>
+                </div>
+              </>
+            )}
           </>
         ) : (
           <>

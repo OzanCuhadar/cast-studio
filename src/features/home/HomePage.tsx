@@ -5,8 +5,8 @@ import { Button, Card, Eyebrow, Label, TextInput } from '../../components/ui';
 import { createWaterTankExample } from '../../examples/waterTank';
 import { createTempeClaudeExample } from '../../examples/tempeExample';
 import { createFromTemplate, TEMPLATES } from '../../examples/templates';
-import { DemoBadge, ImportReportDialog } from '../import/ImportReportDialog';
-import { PlanComparison, ProTag } from '../../components/PlanComparison';
+import { ImportReportDialog } from '../import/ImportReportDialog';
+import { PlanComparison } from '../../components/PlanComparison';
 import { RecentFilesCard } from './RecentFilesCard';
 import { useProjectStore } from '../../store/projectStore';
 
@@ -31,7 +31,8 @@ export function HomePage() {
   const start = () => {
     newProject(name.trim() || 'Untitled analysis');
     setName('');
-    navigate('/step/1');
+    // Step 1 then asks whether to add the accident report now or skip it.
+    navigate('/step/1?addReport=1');
   };
 
   const replaceGuard = () =>
@@ -92,13 +93,14 @@ export function HomePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">Import accident report and create CAST</h2>
-                <ProTag />
-                <DemoBadge />
+                <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[10px] font-bold tracking-wider text-ok uppercase">
+                  Free
+                </span>
               </div>
               <p className="mt-1 max-w-xl text-sm text-ink-soft">
-                Start from the investigation report: get a draft CAST analysis and control
-                structure, then check side by side which parts of the report are covered and which
-                are missing.
+                Start from the investigation report: highlight its sentences and link them to your
+                control structure, hazards and findings, or get a draft CAST analysis to check
+                against the report.
               </p>
             </div>
             <Button

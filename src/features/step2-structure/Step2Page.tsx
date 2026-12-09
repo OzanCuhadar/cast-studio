@@ -15,7 +15,7 @@ import {
   Route,
   X,
 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ConnectionMode, Controls, Panel, ReactFlow } from '@xyflow/react';
 import type {
@@ -115,6 +115,9 @@ export function Step2Page() {
   const closeMenu = useCallback(() => setMenu(null), []);
   const canvas = useRef<HTMLDivElement>(null);
   const openReport = useUiStore((s) => s.openReport);
+  const followItem = useUiStore((s) => s.followItem);
+  // While the report panel is open, the selected box or arrow is what sentences link to.
+  useEffect(() => followItem(selection?.id ?? null), [selection, followItem]);
   const navigate = useNavigate();
 
   /** Right-click position relative to the diagram, so the menu appears under the mouse. */

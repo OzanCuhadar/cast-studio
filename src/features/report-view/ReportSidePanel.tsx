@@ -1,19 +1,21 @@
 /**
- * "Show in report": every sentence of the imported reports about one CAST item,
- * ranked by our own engine (engine/relevance.ts) as Important / Maybe / Mentioned.
- * The engineer decides; each decision also teaches the ranking.
+ * The report panel on the right, free for everyone. Two ways to use it:
+ * - For one item ("Show in report"): every sentence about it, ranked by our own engine
+ *   (engine/relevance.ts) as Important / Maybe / Mentioned. Each decision teaches the ranking.
+ * - Without an item (the 📄 button or R): the full report. Click a sentence or select text
+ *   across sentences, then "Link to…" any box, arrow, hazard … or make a new item from it.
  */
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { X } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { Splitter } from '../../components/Splitter';
 import { Button, Code, Eyebrow } from '../../components/ui';
 import { SIDE_PANEL_MAX, SIDE_PANEL_MIN, useLayoutStore } from '../../store/layoutStore';
 import { rankPassages } from '../../engine/relevance';
 import type { RankedPassage, RelevanceLevel } from '../../engine/relevance';
 import { hasSentenceInfo } from '../../model/evidence';
-import { findItem } from '../../model/items';
+import { describeItem, findItem } from '../../model/items';
 import type { Project } from '../../model/schema';
+import { ImportReportDialog } from '../import/ImportReportDialog';
 import { useProjectStore } from '../../store/projectStore';
 import { useUiStore } from '../../store/uiStore';
 import { HighlightedText } from './HighlightedText';
@@ -21,30 +23,39 @@ import { LEVEL_TONE, TONE_CLASS } from './documentTones';
 import type { Tone } from './documentTones';
 import { LEVEL_STYLE, LEVELS } from './levelStyles';
 import { ReportDocument } from './PdfView';
+import type { TextSelection } from './PdfView';
 import { SentenceInfo } from './SentenceInfo';
 import { NewItemMenu } from './NewItemMenu';
+import { LinkPicker } from './LinkPicker';
 
 /** Rendered by the Layout next to every page; shows nothing while closed. */
 export function ReportSidePanel() {
+  const open = useUiStore((s) => s.reportOpen);
   const itemId = useUiStore((s) => s.reportItemId);
   const project = useProjectStore((s) => s.project);
-  if (!itemId || !project) return null;
-  return <PanelBody key={itemId} project={project} itemId={itemId} />;
+  if (!open || !project) return null;
+  return <PanelBody project={project} itemId={itemId} />;
 }
 
-function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
+function PanelBody({ project, itemId }: { project: Project; itemId: string | null }) {
   const close = useUiStore((s) => s.closeReport);
+  const clearItem = useUiStore((s) => s.clearReportItem);
   const width = useLayoutStore((s) => s.sidePanelWidth);
   const setWidth = useLayoutStore((s) => s.setSidePanelWidth);
-  const [view, setView] = useState<'sentences' | 'full'>('sentences');
+  // Opened for an item: its related sentences. Opened to read: the full report, which stays
+  // when a box is then selected in Step 2, so the engineer keeps their place.
+  const [tab, setTab] = useState<'sentences' | 'full'>(() => (itemId ? 'sentences' : 'full'));
   const [focus, setFocus] = useState<string | null>(null);
   const [showNotRelevant, setShowNotRelevant] = useState(false);
-  const item = findItem(project, itemId);
-  const ranked = useMemo(() => rankPassages(project, itemId), [project, itemId]);
+  const item = itemId ? findItem(project, itemId) : undefined;
+  const target = item ? item.id : null;
+  // Without an item there is nothing to rank: the panel shows the full report.
+  const view = target ? tab : 'full';
+  const ranked = useMemo(() => (target ? rankPassages(project, target) : []), [project, target]);
 
   // The full report is a document: give it room when there is space on the screen.
   const showFull = () => {
-    setView('full');
+    setTab('full');
     if (width < 600 && window.innerWidth >= 1280) setWidth(Math.min(680, window.innerWidth / 2));
   };
 
@@ -52,7 +63,7 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
     <aside
       className="fixed inset-y-0 right-0 z-40 flex bg-surface/95 shadow-2xl backdrop-blur-xl xl:static xl:z-auto xl:shrink-0 xl:shadow-none print:hidden"
       style={{ width: `min(${width}px, 100%)` }}
-      aria-label="Show in report"
+      aria-label="Report panel"
     >
       {/* Drag the left edge to make the panel wider or narrower. */}
       <Splitter
@@ -68,21 +79,38 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
         <header className="border-b border-line p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <Eyebrow>In the report</Eyebrow>
+              <Eyebrow>{item ? 'In the report · linking to' : 'The accident report'}</Eyebrow>
               {item ? (
                 <h2 className="mt-1 flex items-center gap-2 font-semibold">
                   <Code>{item.code}</Code>
                   <span className="truncate">{item.label || 'Unnamed'}</span>
+                  <button
+                    type="button"
+                    onClick={clearItem}
+                    title="Stop linking to this item and read the whole report"
+                    aria-label={`Stop linking to ${item.code}`}
+                    className="shrink-0 rounded-full p-0.5 text-ink-soft hover:bg-ink/5 hover:text-ink"
+                  >
+                    <X className="size-3.5" />
+                  </button>
                 </h2>
               ) : (
-                <h2 className="mt-1 font-semibold">This item was deleted</h2>
+                <p className="mt-1 text-xs text-ink-soft">
+                  Click a sentence or select text, then link it to any box, arrow, hazard … Select a
+                  box in Step 2 or click an item’s 📄 to link to it directly.
+                </p>
               )}
             </div>
-            <Button variant="ghost" onClick={close} aria-label="Close Show in report">
+            <Button
+              variant="ghost"
+              onClick={close}
+              aria-label="Close the report panel"
+              title="Close (R)"
+            >
               <X />
             </Button>
           </div>
-          {project.reports.length > 0 && (
+          {project.reports.length > 0 && item && (
             <div className="mt-3 flex gap-1" role="tablist">
               {(['sentences', 'full'] as const).map((v) => (
                 <button
@@ -90,7 +118,7 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
                   type="button"
                   role="tab"
                   aria-selected={view === v}
-                  onClick={() => (v === 'full' ? showFull() : setView(v))}
+                  onClick={() => (v === 'full' ? showFull() : setTab(v))}
                   className={`rounded-full px-3 py-1 text-sm font-semibold transition ${
                     view === v ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-ink/5'
                   }`}
@@ -105,10 +133,10 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
         <div className="min-h-0 flex-1 overflow-auto p-4">
           {project.reports.length === 0 ? (
             <NoReport />
-          ) : !item ? null : view === 'sentences' ? (
+          ) : target && view === 'sentences' ? (
             <SentencesView
               ranked={ranked}
-              itemId={itemId}
+              itemId={target}
               showNotRelevant={showNotRelevant}
               onToggleNotRelevant={() => setShowNotRelevant((v) => !v)}
               onShowInFull={(passageId) => {
@@ -122,8 +150,8 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
               ranked={ranked}
               focus={focus}
               onFocus={setFocus}
-              itemId={itemId}
-              componentId={item.key === 'components' ? itemId : undefined}
+              itemId={target}
+              componentId={item?.key === 'components' ? item.id : undefined}
             />
           )}
         </div>
@@ -133,13 +161,18 @@ function PanelBody({ project, itemId }: { project: Project; itemId: string }) {
 }
 
 function NoReport() {
+  const [importing, setImporting] = useState(false);
   return (
     <div className="space-y-3 text-sm text-ink-soft">
-      <p>This analysis has no imported report yet.</p>
-      <p>Import the accident report to see every sentence about this item, ranked by importance.</p>
-      <Link to="/report" className="inline-block font-semibold text-accent underline">
-        Go to Report → Add report…
-      </Link>
+      <p>This analysis has no accident report yet.</p>
+      <p>
+        Import it (PDF, Word or text, free; read in your browser, nothing is uploaded). Then select
+        sentences and link them to your boxes, arrows, hazards and other items.
+      </p>
+      <Button variant="primary" onClick={() => setImporting(true)}>
+        <Upload /> Import report…
+      </Button>
+      {importing && <ImportReportDialog target="current" onClose={() => setImporting(false)} />}
     </div>
   );
 }
@@ -258,9 +291,11 @@ function FullReportView({
 }: {
   project: Project;
   ranked: RankedPassage[];
+  /** A sentence to show first (from "Related sentences"). */
   focus: string | null;
   onFocus: (passageId: string | null) => void;
-  itemId: string;
+  /** The item new links go to with one click, or null (then only "Link to…"). */
+  itemId: string | null;
   componentId?: string;
 }) {
   const [reportIndex, setReportIndex] = useState(() => {
@@ -270,20 +305,41 @@ function FullReportView({
       project.reports.findIndex((rep) => rep.id === first?.reportId),
     );
   });
+  // The picked sentences: one click, or a text selection across several.
+  const [selection, setSelection] = useState<TextSelection | null>(() =>
+    focus ? { passageIds: [focus] } : null,
+  );
   const openReport = useUiStore((s) => s.openReport);
   const report = project.reports[reportIndex] ?? project.reports[0];
   const tones = useMemo(() => {
     const map = new Map<string, Tone>();
-    for (const r of ranked) {
-      const tone = LEVEL_TONE[r.level];
-      if (tone && r.reportId === report?.id) map.set(r.passage.id, tone);
+    if (itemId) {
+      for (const r of ranked) {
+        const tone = LEVEL_TONE[r.level];
+        if (tone && r.reportId === report?.id) map.set(r.passage.id, tone);
+      }
+    } else {
+      // Reading the whole report: every sentence that something in the analysis uses is green.
+      for (const e of project.evidence) {
+        if (e.reportId === report?.id && e.status === 'accepted') map.set(e.passageId, 'green');
+      }
     }
     return map;
-  }, [ranked, report?.id]);
+  }, [ranked, report?.id, itemId, project.evidence]);
+  const selectedIds = useMemo(() => selection?.passageIds ?? [], [selection]);
+  // Several picked sentences glow purple; a single one gets the focus outline instead.
+  const glowIds = useMemo(
+    () => (selectedIds.length > 1 ? new Set(selectedIds) : undefined),
+    [selectedIds],
+  );
   if (!report) return null;
-  const picked = focus ? report.passages.find((p) => p.id === focus) : undefined;
-  const pickedRank =
-    picked && ranked.find((r) => r.reportId === report.id && r.passage.id === picked.id);
+  const picked = selectedIds
+    .map((id) => report.passages.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
+  const pick = (next: TextSelection | null) => {
+    setSelection(next);
+    onFocus(next?.passageIds[0] ?? null);
+  };
 
   return (
     <div>
@@ -294,7 +350,10 @@ function FullReportView({
               <button
                 key={rep.id}
                 type="button"
-                onClick={() => setReportIndex(i)}
+                onClick={() => {
+                  setReportIndex(i);
+                  pick(null);
+                }}
                 className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                   i === reportIndex ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-ink/5'
                 }`}
@@ -304,34 +363,50 @@ function FullReportView({
             ))}
           </div>
         )}
-        {picked ? (
+        {picked.length > 0 ? (
           <SentenceBar
+            project={project}
             reportId={report.id}
-            passage={picked}
-            rank={pickedRank || undefined}
+            passages={picked}
+            quote={selection?.quote}
+            rank={
+              picked.length === 1
+                ? ranked.find((r) => r.reportId === report.id && r.passage.id === picked[0]!.id)
+                : undefined
+            }
             itemId={itemId}
             componentId={componentId}
-            onClose={() => onFocus(null)}
+            onShow={openReport}
+            onClose={() => pick(null)}
           />
         ) : (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-            {(['important', 'maybe', 'mentioned'] as const).map((level) => (
-              <span key={level} className="inline-flex items-center gap-1">
-                <span
-                  className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS[LEVEL_TONE[level]!]}`}
-                />
-                {LEVEL_STYLE[level].word}
+            {itemId ? (
+              (['important', 'maybe', 'mentioned'] as const).map((level) => (
+                <span key={level} className="inline-flex items-center gap-1">
+                  <span
+                    className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS[LEVEL_TONE[level]!]}`}
+                  />
+                  {LEVEL_STYLE[level].word}
+                </span>
+              ))
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <span className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.green}`} />
+                Used by the analysis
               </span>
-            ))}
-            <span>· Click a sentence to use it.</span>
+            )}
+            <span>· Click a sentence or select text to use it.</span>
           </p>
         )}
       </div>
       <ReportDocument
         report={report}
         tones={tones}
-        focusId={focus}
-        onPick={onFocus}
+        focusId={selectedIds[0] ?? null}
+        glowIds={glowIds}
+        onPick={(id) => pick({ passageIds: [id] })}
+        onSelect={pick}
         info={{
           has: (id) => hasSentenceInfo(project, id, report.id),
           render: (id) => (
@@ -348,28 +423,54 @@ function FullReportView({
   );
 }
 
-/** The picked sentence of the full report, with what the engineer can do with it. */
+/** The picked sentence(s) of the full report, with what the engineer can do with them. */
 function SentenceBar({
+  project,
   reportId,
-  passage,
+  passages,
+  quote,
   rank,
   itemId,
   componentId,
+  onShow,
   onClose,
 }: {
+  project: Project;
   reportId: string;
-  passage: { id: string; text: string; page?: number };
+  passages: { id: string; text: string; page?: number }[];
+  quote?: string;
   rank?: RankedPassage;
-  itemId: string;
+  itemId: string | null;
   componentId?: string;
+  onShow: (itemId: string) => void;
   onClose: () => void;
 }) {
-  const markImportant = useProjectStore((s) => s.markImportant);
   const markNotRelevant = useProjectStore((s) => s.markNotRelevant);
   const unlink = useProjectStore((s) => s.unlinkPassage);
-  const ref = { itemId, reportId, passageId: passage.id };
-  const level = rank?.level;
+  const link = useProjectStore((s) => s.linkPassages);
+  const ids = passages.map((p) => p.id);
+  const first = passages[0]!;
+  const single = passages.length === 1;
+  const level = single ? rank?.level : undefined;
   const style = level ? LEVEL_STYLE[level] : undefined;
+  const text = passages.map((p) => p.text).join(' ');
+  const target = itemId ? findItem(project, itemId) : undefined;
+  // What these sentences are linked to now (the engineer's or the AI's accepted links).
+  const linked = [
+    ...new Set(
+      project.evidence
+        .filter(
+          (e) => e.reportId === reportId && ids.includes(e.passageId) && e.status === 'accepted',
+        )
+        .map((e) => e.itemId),
+    ),
+  ]
+    .map((id) => describeItem(project, id))
+    .filter((d) => d !== undefined);
+  const unlinkAll = (id: string) =>
+    ids.forEach((passageId) => unlink({ itemId: id, reportId, passageId }));
+  const targetLinked = target ? linked.some((d) => d.id === target.id) : false;
+
   return (
     <div className="space-y-1.5">
       <div className="flex items-start gap-2">
@@ -378,45 +479,90 @@ function SentenceBar({
             style ? style.chip : 'bg-ink/5 text-ink-soft'
           }`}
         >
-          {passage.id} {style?.icon}
+          {single ? first.id : `${first.id}–${passages[passages.length - 1]!.id}`} {style?.icon}
         </span>
-        <p className="line-clamp-3 flex-1 text-xs leading-relaxed">{passage.text}</p>
+        <p className="line-clamp-3 flex-1 text-xs leading-relaxed">
+          {quote ? (
+            <>
+              <span className="font-semibold">“{quote}”</span>
+              <span className="text-ink-soft"> · in {passages.length} sentence(s)</span>
+            </>
+          ) : (
+            text
+          )}
+        </p>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close this sentence"
+          aria-label="Close this selection"
           className="shrink-0 rounded-full p-0.5 text-ink-soft hover:bg-ink/5"
         >
           <X className="size-3.5" />
         </button>
       </div>
+      {linked.length > 0 && (
+        <ul className="flex flex-wrap gap-1" aria-label="Linked to">
+          {linked.map((d) => (
+            <li
+              key={d.id}
+              className="inline-flex items-center rounded-full bg-ok-bg text-xs font-semibold text-ok"
+            >
+              <button
+                type="button"
+                onClick={() => onShow(d.id)}
+                title={`${d.type}${d.kind ? ` · ${d.kind}` : ''}: ${d.text}`}
+                className="rounded-l-full py-0.5 pl-2 hover:underline"
+              >
+                {d.code}
+              </button>
+              <button
+                type="button"
+                onClick={() => unlinkAll(d.id)}
+                aria-label={`Unlink ${d.code}`}
+                title="Unlink"
+                className="rounded-r-full px-1.5 py-0.5 hover:bg-ok/15"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-auto text-xs font-semibold">
-          {style ? `${style.icon} ${style.word}` : 'Not linked'}
-          {passage.page ? (
-            <span className="font-normal text-ink-soft"> · page {passage.page}</span>
+          {style ? `${style.icon} ${style.word}` : linked.length > 0 ? 'Linked' : 'Not linked'}
+          {single && first.page ? (
+            <span className="font-normal text-ink-soft"> · page {first.page}</span>
           ) : null}
         </span>
-        {level === 'important' || level === 'notRelevant' ? (
-          <Button variant="ghost" onClick={() => unlink(ref)}>
-            {level === 'important' ? 'Unlink' : 'Undo'}
+        {target && single && level === 'notRelevant' && (
+          <Button variant="ghost" onClick={() => unlinkAll(target.id)}>
+            Undo
           </Button>
-        ) : (
-          <>
-            {level && (
-              <Button variant="ghost" onClick={() => markNotRelevant(ref)}>
-                Not relevant
-              </Button>
-            )}
-            <Button variant="primary" onClick={() => markImportant(ref)}>
-              ✓ Mark important
-            </Button>
-          </>
         )}
+        {target && single && (level === 'maybe' || level === 'mentioned') && (
+          <Button
+            variant="ghost"
+            onClick={() => markNotRelevant({ itemId: target.id, reportId, passageId: first.id })}
+          >
+            Not relevant
+          </Button>
+        )}
+        {target && !targetLinked && (
+          <Button variant="primary" onClick={() => link(target.id, reportId, ids, quote)}>
+            ✓ Link to {target.code}
+          </Button>
+        )}
+        <LinkPicker
+          project={project}
+          exclude={targetLinked ? null : target?.id}
+          onPick={(id) => link(id, reportId, ids, quote)}
+        />
         <NewItemMenu
           reportId={reportId}
-          passageId={passage.id}
-          text={passage.text}
+          passageIds={ids}
+          text={text}
+          quote={quote}
           componentId={componentId}
         />
       </div>

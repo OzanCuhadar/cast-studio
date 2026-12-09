@@ -1,15 +1,35 @@
-/** Screen state shared across pages, not saved: which item the "Show in report" panel shows. */
+/**
+ * Screen state shared across pages, not saved: the report panel on the right.
+ * It can be open without an item ("browse": read the report, select sentences, link them to
+ * anything), or for one item (its related sentences; new links go to that item).
+ */
 import { create } from 'zustand';
 
 interface UiState {
-  /** The CAST item whose report sentences are shown on the right, or null when closed. */
+  /** Whether the report panel is shown on the right. */
+  reportOpen: boolean;
+  /** The CAST item the panel is about (its sentences, the target of "Link to"), or null. */
   reportItemId: string | null;
+  /** Opens the panel for one item. */
   openReport: (itemId: string) => void;
+  /** Opens the panel without an item: the full report, to read and link sentences. */
+  browseReport: () => void;
+  /** The 📄 button and the R key. */
+  toggleReport: () => void;
+  /** Keeps the panel open but stops linking to the item. */
+  clearReportItem: () => void;
+  /** Follows the selection (e.g. a box in Step 2) while the panel is open. */
+  followItem: (itemId: string | null) => void;
   closeReport: () => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
+  reportOpen: false,
   reportItemId: null,
-  openReport: (itemId) => set({ reportItemId: itemId }),
-  closeReport: () => set({ reportItemId: null }),
+  openReport: (itemId) => set({ reportOpen: true, reportItemId: itemId }),
+  browseReport: () => set({ reportOpen: true, reportItemId: null }),
+  toggleReport: () => set((s) => ({ reportOpen: !s.reportOpen })),
+  clearReportItem: () => set({ reportItemId: null }),
+  followItem: (itemId) => set((s) => (s.reportOpen && itemId ? { reportItemId: itemId } : s)),
+  closeReport: () => set({ reportOpen: false, reportItemId: null }),
 }));

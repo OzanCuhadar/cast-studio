@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { InReportButton } from '../../components/InReportButton';
 import { CommentButton } from '../../components/CommentButton';
 import { QuestionsSection } from './QuestionsSection';
+import { AddReportCard } from './AddReportCard';
 import { BlameHint } from '../../components/BlameHint';
 import { GapList } from '../../components/GapList';
 import { LinkChips } from '../../components/LinkChips';
@@ -31,6 +32,7 @@ export function Step1Page() {
         title="Assemble basic information"
         description="Define the system and its boundary, what was lost, the hazardous states that led to it, the safety constraints that should have prevented them, and what happened, as facts without blame."
       />
+      <AddReportCard />
       <JumpBar />
       <SystemSection />
       <LossesSection />

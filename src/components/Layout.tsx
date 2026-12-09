@@ -11,6 +11,7 @@ import {
   FolderOpen,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRight,
   Save,
   ScanSearch,
   Waypoints,
@@ -28,6 +29,7 @@ import { ReportSidePanel } from '../features/report-view/ReportSidePanel';
 import { useLayoutStore } from '../store/layoutStore';
 import { usePlanStore } from '../store/planStore';
 import { useProjectStore } from '../store/projectStore';
+import { useUiStore } from '../store/uiStore';
 import { Logo } from './Logo';
 import { PlanSwitch } from './PlanSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -57,6 +59,8 @@ export function Layout() {
   const saveAs = useFileStore((s) => s.saveAs);
   const openPicked = useFileStore((s) => s.openPicked);
   const initFiles = useFileStore((s) => s.init);
+  const reportOpen = useUiStore((s) => s.reportOpen);
+  const toggleReport = useUiStore((s) => s.toggleReport);
 
   // Load Recent files and the current file's handle once.
   useEffect(() => {
@@ -81,6 +85,24 @@ export function Layout() {
         e.preventDefault();
         useProjectStore.getState().redo();
       }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // R opens and closes the report panel, except while typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'r' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
+      if (!useProjectStore.getState().project) return;
+      e.preventDefault();
+      useUiStore.getState().toggleReport();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -186,15 +208,39 @@ export function Layout() {
               );
             })}
             <div className="mx-2 my-3 border-t border-line" />
-            {project.reports.length > 0 && (
-              <NavItem
-                to="/report"
-                open={open}
-                title="Report"
-                icon={() => <FileText size={18} />}
-                badge={project.reports.length}
-              />
-            )}
+            <button
+              type="button"
+              onClick={toggleReport}
+              aria-pressed={reportOpen}
+              title={open ? 'Show the report on the right (R)' : 'Report panel (R)'}
+              aria-label={open ? undefined : 'Report panel'}
+              className={`flex w-full items-center gap-2.5 rounded-xl text-sm transition ${
+                open ? 'px-2.5 py-2' : 'justify-center p-2'
+              } ${
+                reportOpen
+                  ? 'bg-surface font-semibold text-ink ring-1 ring-line'
+                  : 'text-ink-soft hover:bg-surface/70 hover:text-ink'
+              }`}
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center">
+                <PanelRight size={18} />
+              </span>
+              {open && (
+                <span className="min-w-0 flex-1 truncate text-left">
+                  Report panel
+                  <kbd className="ml-1.5 rounded border border-line px-1 font-mono text-[10px] text-ink-soft">
+                    R
+                  </kbd>
+                </span>
+              )}
+            </button>
+            <NavItem
+              to="/report"
+              open={open}
+              title={project.reports.length > 0 ? 'Report' : 'Report · + Add'}
+              icon={() => <FileText size={18} />}
+              badge={project.reports.length > 0 ? project.reports.length : undefined}
+            />
             {project.reports.length > 0 && (
               <NavItem
                 to="/check"

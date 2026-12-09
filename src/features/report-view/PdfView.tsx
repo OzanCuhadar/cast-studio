@@ -1,7 +1,7 @@
 /**
  * The imported report as the real PDF: every page drawn by pdf.js, with whole sentences
  * highlighted in their colour (e.g. green = important) and the focused sentence outlined.
- * Clicking a sentence picks it. Sentences that CAST items use get an "i": it shows which
+ * Clicking a sentence picks it; selecting text picks the sentences it touches. Sentences that CAST items use get an "i": it shows which
  * boxes, arrows, findings … they are about. Reports without a stored PDF are shown as text.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import type { AnchorRange } from '../../import/pdfAnchors';
 import { loadReportPdf } from '../../import/pdfDocument';
 import type { LoadedPdf } from '../../import/pdfDocument';
 import { loadPdfJs } from '../../import/readFile';
+import { passagesInSelection, selectionQuote } from '../../import/selection';
 import { sectionOf } from '../../import/splitPassages';
 import type { Report } from '../../model/schema';
 import { TONE_CLASS } from './documentTones';
@@ -24,10 +25,18 @@ export interface DocumentProps {
   tones: Map<string, Tone>;
   focusId?: string | null;
   onPick?: (passageId: string) => void;
+  /** Text selected across sentences: the sentences it touches, and the selected words. */
+  onSelect?: (selection: TextSelection) => void;
   /** Sentences linked to what the engineer points at: outlined in purple. */
   glowIds?: Set<string>;
   /** The "i" on a sentence: whether it has one, and what it shows. */
   info?: { has: (passageId: string) => boolean; render: (passageId: string) => ReactNode };
+}
+
+export interface TextSelection {
+  passageIds: string[];
+  /** The selected words, when they are only part of the sentences. */
+  quote?: string;
 }
 
 /** The PDF if one is stored for the report, otherwise the text. */
@@ -71,11 +80,24 @@ function pickHandler(onPick?: (id: string) => void) {
   };
 }
 
+/** Turns a text selection inside the document into whole sentences (see import/selection). */
+function selectHandler(report: Report, onSelect?: (s: TextSelection) => void) {
+  return (e: MouseEvent) => {
+    const selection = window.getSelection();
+    if (!onSelect || !selection) return;
+    const passageIds = passagesInSelection(e.currentTarget as HTMLElement, selection);
+    if (passageIds.length === 0) return;
+    const texts = passageIds.map((id) => report.passages.find((p) => p.id === id)?.text ?? '');
+    onSelect({ passageIds, quote: selectionQuote(selection.toString(), texts) });
+  };
+}
+
 function PdfPages({
   report,
   tones,
   focusId,
   onPick,
+  onSelect,
   glowIds,
   info,
   loaded,
@@ -124,6 +146,7 @@ function PdfPages({
     <div
       ref={root}
       onClick={pickHandler(onPick)}
+      onMouseUp={selectHandler(report, onSelect)}
       className="relative"
       aria-label={`${report.name} (PDF)`}
     >
@@ -415,7 +438,7 @@ function wrapRanges(div: HTMLElement, ranges: AnchorRange[]) {
 }
 
 /** Reports without a PDF (Word, text): the text as paragraphs, sentences coloured in place. */
-function TextView({ report, tones, focusId, onPick, glowIds, info }: DocumentProps) {
+function TextView({ report, tones, focusId, onPick, onSelect, glowIds, info }: DocumentProps) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusId) return;
@@ -428,6 +451,7 @@ function TextView({ report, tones, focusId, onPick, glowIds, info }: DocumentPro
     <div
       ref={root}
       onClick={pickHandler(onPick)}
+      onMouseUp={selectHandler(report, onSelect)}
       className="relative font-serif text-[15px] leading-7"
     >
       {sections.map((section) => (

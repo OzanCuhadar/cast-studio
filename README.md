@@ -86,6 +86,15 @@ npm run dev      # opens on http://localhost:5173
   Our own search engine (`src/engine/relevance.ts`) ranks every sentence as Important /
   Maybe / Mentioned. Marking a sentence important teaches it: similar sentences move up.
   Any sentence can become a new item.
+- **Highlight and link the report yourself** (free): "New analysis → Start" asks whether to add
+  the accident report (or skip; add it later). The **Report panel** (sidebar button or the
+  **R** key) shows the report on the right at every step. Click a sentence or select text
+  across sentences (the selection snaps to whole sentences; the selected words are kept as a
+  quote), then **Link to…** any box, arrow, loss, hazard, finding … or **+ New item…** (a box
+  is named after the selected words). Select a box or arrow in Step 2 and it becomes the
+  target: "✓ Link to C-1" in one click. Linked sentences turn green; × on a chip unlinks.
+- **Scanned PDFs** (photos of paper pages) have no text inside, so there are no sentences to
+  link. Reading them would need OCR (text recognition), which is not built yet.
 - **Check against report**: the drafted analysis on the left, the report on the right, with
   "Why?" reasoning. Sentences linked to what you point at turn purple; their **i** shows which boxes (human,
   controlled process …), arrows, findings and questions they are about. "+ Add to CAST"

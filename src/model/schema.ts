@@ -231,6 +231,8 @@ export const EvidenceLinkSchema = z.object({
   source: z.enum(['manual', 'ai']),
   status: z.enum(['accepted', 'suggested', 'dismissed']),
   note: z.string().optional(),
+  /** The words the engineer selected in the sentence, when they selected only part of it. */
+  quote: z.string().optional(),
 });
 
 export const CollectionKeySchema = z.enum([

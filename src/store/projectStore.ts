@@ -9,6 +9,8 @@ import { persist } from 'zustand/middleware';
 import { storeEmbeddedPdfs } from '../import/pdfStore';
 import {
   createItemFromPassage,
+  createItemFromPassages,
+  linkPassages,
   markImportant,
   markNotRelevant,
   unlinkPassage,
@@ -86,6 +88,14 @@ interface ProjectState {
   createFromPassage: (
     kind: NewFromSentence,
     passage: { reportId: string; passageId: string; text: string },
+    componentId?: string,
+  ) => string;
+  /** "Link to…": links the selected sentences of one report to any item. */
+  linkPassages: (itemId: string, reportId: string, passageIds: string[], quote?: string) => void;
+  /** "+ New item…" for a selection of sentences. Returns the new item's id, or ''. */
+  createFromPassages: (
+    kind: NewFromSentence,
+    selection: { reportId: string; passageIds: string[]; text: string; quote?: string },
     componentId?: string,
   ) => string;
   /** Adds imported reports to the open analysis. */
@@ -209,6 +219,16 @@ export const useProjectStore = create<ProjectState>()(
           const project = get().project;
           if (!project) return '';
           const result = createItemFromPassage(project, kind, passage, componentId);
+          if (!result) return '';
+          commit(result.project);
+          return result.itemId;
+        },
+        linkPassages: (itemId, reportId, passageIds, quote) =>
+          change((p) => linkPassages(p, itemId, reportId, passageIds, quote)),
+        createFromPassages: (kind, selection, componentId) => {
+          const project = get().project;
+          if (!project) return '';
+          const result = createItemFromPassages(project, kind, selection, componentId);
           if (!result) return '';
           commit(result.project);
           return result.itemId;
