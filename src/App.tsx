@@ -13,7 +13,7 @@ import { Step3Page } from './features/step3-components/Step3Page';
 import { Step4Page } from './features/step4-systemic/Step4Page';
 import { Step5Page } from './features/step5-recommendations/Step5Page';
 
-// HashRouter keeps working on GitLab Pages, which has no server-side routing.
+// HashRouter keeps working on GitHub Pages, which has no server-side routing.
 export function App() {
   useApplyTheme();
   return (

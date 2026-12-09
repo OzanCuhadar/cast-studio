@@ -1,6 +1,6 @@
 /**
  * Review comments on CAST items. They are kept in the analysis file, so a team can
- * discuss an analysis by passing the file around (e.g. in GitLab) without a server.
+ * discuss an analysis by passing the file around (e.g. on GitHub) without a server.
  * Pure functions, unit-tested.
  */
 import { newId } from './ids';

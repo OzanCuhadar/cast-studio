@@ -7,7 +7,18 @@ whole analysis as one file.
 
 TUM System Safety Bachelor Practical Course, WS 2026/27.
 
-## Run it
+[![CI and website](https://github.com/OzanCuhadar/cast-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/OzanCuhadar/cast-studio/actions/workflows/ci.yml)
+
+## Use it online
+
+Open **https://ozancuhadar.github.io/cast-studio/**. Nothing to install.
+
+- Your work is saved **in your own browser**, on your computer. Nobody else sees it.
+- To share an analysis, use **Save file** (a `.cast.json` file) and send the file; the other
+  person opens it with **Open file…**.
+- The website updates by itself a few minutes after each push to `main`.
+
+## Run it on your computer (for developers)
 
 You need [Node.js](https://nodejs.org) (LTS) and Git.
 
@@ -126,12 +137,12 @@ npm run dev      # opens on http://localhost:5173
   (hierarchy of controls: eliminate › engineering › procedure › training, with a hint when all
   fixes are weak) and "Could this change create new hazards?"; the Traceability
   page follows each loss down to its fixes and marks breaks in the chain.
-- **Export**: Review & export → Markdown (with a Mermaid diagram GitLab can draw), Word
+- **Export**: Review & export → Markdown (with a Mermaid diagram GitHub can draw), Word
   (.docx, with the diagram), Print / Save as PDF, and the recommendations as CSV for Excel or
   Jira.
 - **Review comments**: the speech-bubble button on any item opens a comment thread (resolve,
   reopen, delete). Comments are saved in the analysis file, so the team can share them via
-  GitLab; open ones are listed on Review & export.
+  GitHub; open ones are listed on Review & export.
 - **Free and Pro**: the home page and the Pro card list what each plan includes. Pro is only
   the AI part (the Claude draft and the scripted demo); the offline draft is free.
 - **Layout**: the sidebar closes to a slim rail; panels on the right (the report on the check
@@ -164,6 +175,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 ## Rules for the team
 
-- Work on a feature branch and open a merge request; a teammate reviews it.
+- Work on a feature branch and open a pull request; a teammate reviews it.
+- Report bugs and ideas as GitHub Issues.
 - CI must be green (lint, format, types, tests, build) before merging.
 - Keep logic in `model/` and `rules/` free of React, and add a test for every rule.
