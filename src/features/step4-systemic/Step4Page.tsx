@@ -1,0 +1,229 @@
+/**
+ * Step 4: systemic factors. Each flaw is shown on a mini control structure: point at a flaw
+ * to see where it is; click a flaw to focus it, then click boxes or arrows to add or remove
+ * them from that flaw.
+ */
+import { Crosshair, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BlameHint } from '../../components/BlameHint';
+import { GapList } from '../../components/GapList';
+import { InReportButton } from '../../components/InReportButton';
+import { CommentButton } from '../../components/CommentButton';
+import { LinkChips } from '../../components/LinkChips';
+import { ReadOnlyDiagram } from '../../components/ReadOnlyDiagram';
+import {
+  Button,
+  Card,
+  Code,
+  EmptyState,
+  Label,
+  PageHeader,
+  Select,
+  TextArea,
+} from '../../components/ui';
+import { SYSTEMIC_CATEGORY, SYSTEMIC_HINTS } from '../../model/labels';
+import { HintChips } from '../../components/HintChips';
+import { toggleId } from '../../model/operations';
+import type { SystemicCategory } from '../../model/schema';
+import { involvedIn } from '../../model/trace';
+import { checkProject } from '../../rules/completeness';
+import { useProject, useProjectStore } from '../../store/projectStore';
+
+const CATEGORIES = Object.keys(SYSTEMIC_CATEGORY) as SystemicCategory[];
+
+export function Step4Page() {
+  const project = useProject();
+  const add = useProjectStore((s) => s.add);
+  const update = useProjectStore((s) => s.update);
+  const remove = useProjectStore((s) => s.removeWithConfirm);
+  const gaps = useMemo(() => checkProject(project).filter((g) => g.step === 4), [project]);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+
+  const soft = useMemo(() => (hovered ? involvedIn(project, hovered) : null), [project, hovered]);
+  const strong = useMemo(() => (focused ? involvedIn(project, focused) : null), [project, focused]);
+  const glowOf = (id: string) => (strong?.has(id) ? 'strong' : soft?.has(id) ? 'soft' : undefined);
+  const dimOf = (id: string) => !!strong && !strong.has(id) && !soft?.has(id);
+  const focusedFactor = project.systemicFactors.find((s) => s.id === focused);
+
+  const structureOptions = [
+    ...project.components.map((c) => ({ id: c.id, code: c.code, name: c.name })),
+    ...project.links.map((l) => ({ id: l.id, code: l.code, text: l.label })),
+  ];
+
+  return (
+    <div className="@container mx-auto max-w-7xl p-8">
+      <PageHeader
+        step="Step 4"
+        title="Identify control structure flaws"
+        description="Look at the whole system, not one component: problems that span several controllers. Link each flaw to the findings that show it, and mark where it is in the control structure."
+      />
+      <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0 space-y-5">
+          <Card
+            title="Systemic factors"
+            actions={
+              <Button
+                onClick={() =>
+                  add('systemicFactors', { category: 'communication', text: '', findingIds: [] })
+                }
+              >
+                + Add systemic factor
+              </Button>
+            }
+          >
+            <details className="mb-3 rounded-xl bg-mist/50 px-3 py-2 text-sm">
+              <summary className="cursor-pointer font-semibold text-ink-soft">
+                Need ideas? Typical systemic factors
+              </summary>
+              <div className="mt-2 space-y-1">
+                {CATEGORIES.map((category) => (
+                  <HintChips
+                    key={category}
+                    label={SYSTEMIC_CATEGORY[category].title}
+                    hints={SYSTEMIC_HINTS[category]}
+                    onPick={(hint) =>
+                      add('systemicFactors', { category, text: `${hint}: `, findingIds: [] })
+                    }
+                  />
+                ))}
+              </div>
+            </details>
+            {project.systemicFactors.length === 0 && (
+              <EmptyState>No systemic factors yet.</EmptyState>
+            )}
+            <ul className="space-y-4">
+              {project.systemicFactors.map((factor) => (
+                <li
+                  key={factor.id}
+                  data-item={factor.id}
+                  onMouseEnter={() => setHovered(factor.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  className={`space-y-2 rounded-lg border p-3 transition ${
+                    focused === factor.id ? 'border-focus ring-2 ring-focus/50' : 'border-line'
+                  }`}
+                >
+                  {/* flex-wrap: on narrow screens the fields go onto the next line. */}
+                  <div className="flex flex-wrap items-start gap-2">
+                    <div className="pt-1.5">
+                      <Code>{factor.code}</Code>
+                    </div>
+                    <div className="min-w-0 flex-[1_1_14rem]">
+                      <Label htmlFor={`${factor.id}-cat`}>Category</Label>
+                      <Select
+                        id={`${factor.id}-cat`}
+                        value={factor.category}
+                        onChange={(e) =>
+                          update('systemicFactors', factor.id, {
+                            category: e.target.value as SystemicCategory,
+                          })
+                        }
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {SYSTEMIC_CATEGORY[c].title}
+                          </option>
+                        ))}
+                      </Select>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {SYSTEMIC_CATEGORY[factor.category].hint}
+                      </p>
+                    </div>
+                    <div className="min-w-0 flex-[2_1_16rem]">
+                      <Label htmlFor={`${factor.id}-text`}>Description</Label>
+                      <TextArea
+                        id={`${factor.id}-text`}
+                        value={factor.text}
+                        onChange={(e) =>
+                          update('systemicFactors', factor.id, { text: e.target.value })
+                        }
+                      />
+                      <BlameHint text={factor.text} />
+                    </div>
+                    <Button
+                      variant={focused === factor.id ? 'primary' : 'secondary'}
+                      aria-pressed={focused === factor.id}
+                      onClick={() => setFocused(focused === factor.id ? null : factor.id)}
+                      title="Show this flaw on the control structure"
+                    >
+                      <Crosshair /> {focused === factor.id ? 'Focused' : 'Show'}
+                    </Button>
+                    <span className="inline-flex gap-1">
+                      <CommentButton itemId={factor.id} label={factor.code} />
+                      <InReportButton itemId={factor.id} label={factor.code} />
+                    </span>
+                    <Button
+                      variant="ghost"
+                      aria-label={`Delete ${factor.code}`}
+                      onClick={() => remove('systemicFactors', factor.id)}
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                  <div className="space-y-1 pl-14">
+                    <LinkChips
+                      label="Shown by findings"
+                      options={project.findings}
+                      selected={factor.findingIds}
+                      emptyText="no findings in step 3"
+                      onToggle={(id) =>
+                        update('systemicFactors', factor.id, {
+                          findingIds: toggleId(factor.findingIds, id),
+                        })
+                      }
+                    />
+                    <LinkChips
+                      label="Involves"
+                      options={structureOptions}
+                      selected={factor.involvedIds}
+                      emptyText="no boxes in step 2"
+                      onToggle={(id) =>
+                        update('systemicFactors', factor.id, {
+                          involvedIds: toggleId(factor.involvedIds, id),
+                        })
+                      }
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="Gaps in step 4">
+            <GapList gaps={gaps} />
+          </Card>
+        </div>
+
+        <aside className="@5xl:sticky @5xl:top-4 @5xl:self-start">
+          <Card
+            title="Where is the flaw?"
+            description={
+              focusedFactor
+                ? `Focused on ${focusedFactor.code}. Click a box or arrow to add it to this flaw or remove it.`
+                : 'Point at a flaw to see the boxes and arrows it involves. Click “Show” to focus it.'
+            }
+          >
+            {project.components.length === 0 ? (
+              <EmptyState>Draw the control structure in step 2 first.</EmptyState>
+            ) : (
+              <div className="h-96 overflow-hidden rounded-xl border border-line bg-paper/60">
+                <ReadOnlyDiagram
+                  project={project}
+                  glowOf={glowOf}
+                  dimOf={dimOf}
+                  focusKey={focused}
+                  focusIds={strong ? [...strong] : []}
+                  onClickItem={(id) => {
+                    if (!focusedFactor) return;
+                    update('systemicFactors', focusedFactor.id, {
+                      involvedIds: toggleId(focusedFactor.involvedIds, id),
+                    });
+                  }}
+                />
+              </div>
+            )}
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

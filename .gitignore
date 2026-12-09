@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+public
+.npm
+*.local
+.DS_Store
+
+# Real reports for local tests (not shared)
+test-files/
+
+# Claude Code tool settings (personal, not part of the app)
+.claude/
+
+# Private planning documents (kept on our own computers, not public)
+docs/business/
+docs/team/cast-studio-plan.*

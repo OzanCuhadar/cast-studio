@@ -1,0 +1,103 @@
+/*
+ * The PDF view: each page is a canvas with pdf.js's text layer on top (transparent text
+ * that can be selected), and our sentence highlights inside the text layer.
+ * The text layer rules follow pdfjs-dist/web/pdf_viewer.css, cut down to what we use.
+ */
+.pdf-page {
+  position: relative;
+  margin: 0 auto 12px;
+  background: white;
+  box-shadow:
+    0 1px 3px rgb(23 24 28 / 0.12),
+    0 0 0 1px rgb(23 24 28 / 0.06);
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.pdf-page .textLayer .markedContent {
+  display: contents;
+}
+
+.pdf-page .textLayer .pdf-item,
+.pdf-page .textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-page .textLayer .pdf-item {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdf-page .textLayer ::selection {
+  background: rgb(182 109 242 / 0.3);
+  color: transparent;
+}
+
+/* One sentence part. Its colour comes from data-tone; the focused sentence gets an outline. */
+.pdf-hl {
+  border-radius: 2px;
+  cursor: pointer;
+  margin: -1px 0;
+  padding: 1px 0;
+}
+
+.pdf-hl[data-tone='green'] {
+  background: rgb(52 195 168 / 0.32);
+}
+
+.pdf-hl[data-tone='orange'] {
+  background: rgb(255 140 81 / 0.32);
+}
+
+.pdf-hl[data-tone='pink'] {
+  background: rgb(245 98 147 / 0.3);
+}
+
+.pdf-hl[data-tone='grey'] {
+  background: rgb(93 98 114 / 0.14);
+}
+
+.pdf-hl:hover {
+  box-shadow: 0 0 0 1px rgb(182 109 242 / 0.7);
+}
+
+.pdf-hl[data-focus] {
+  box-shadow: 0 0 0 2px #b66df2;
+  background-color: rgb(182 109 242 / 0.25);
+}
+
+/* Linked to what the engineer points at (check page). */
+.pdf-hl[data-glow] {
+  box-shadow: 0 0 0 1.5px #b66df2;
+}
+
+.pdf-hl[data-tone][data-focus] {
+  box-shadow: 0 0 0 2px #b66df2;
+}

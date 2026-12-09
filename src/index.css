@@ -1,0 +1,336 @@
+@import 'tailwindcss';
+
+/*
+ * Colours. A light, airy base with a warm-to-cool brand gradient
+ * (peach → pink → orchid → violet → sky). Status colours stay green / amber / red,
+ * because the report check uses them as covered / to check / missing.
+ */
+@theme {
+  --color-ink: #17181c;
+  --color-ink-soft: #5d6272;
+  --color-paper: #f5f8fd;
+  /* Cards, panels and inputs: white in the light theme, a lifted grey in the dark one. */
+  --color-surface: #ffffff;
+  --color-mist: #e8f3fe;
+  --color-line: #e2e6ef;
+
+  /* Brand gradient stops */
+  --color-peach: #ff8c51;
+  --color-rose: #f489ad;
+  --color-pink: #f56293;
+  --color-orchid: #e388f2;
+  --color-violet: #9b7cf6;
+  --color-sky: #96cbfa;
+  --color-azure: #1b98f2;
+
+  /* Eyebrow labels and links */
+  --color-accent: #c8467f;
+  /* Hover outline and focus glow in diagrams and the report check */
+  --color-focus: #b66df2;
+
+  /*
+   * Status: covered / to check / missing, in shades of the brand gradient rather than
+   * traffic-light colours: mint, peach and pink. Words and icons carry the meaning too.
+   */
+  --color-mint: #34c3a8;
+  --color-ok: #0f8577;
+  --color-ok-bg: #e7f7f3;
+  --color-orange: #ff8c51;
+  --color-check: #b9531c;
+  --color-check-bg: #fff2ea;
+  --color-missing: #cc3470;
+  --color-missing-bg: #fdecf3;
+
+  /* Highlights: the item code badge, the focus banner, the accident path and arrow kinds. */
+  --color-code-bg: #f1ecfe;
+  --color-code: #5a3fc0;
+  --color-focus-bg: #f6effe;
+  --color-warm-bg: #fff4e8;
+  --color-amber: #f5a524;
+  --color-broken: #d9363e;
+  --color-arrow-control: #17181c;
+  --color-arrow-feedback: #1b98f2;
+  --color-arrow-coordination: #9b7cf6;
+  --color-arrow-disturbance: #e07a3f;
+
+  /* Box fills in the control structure, by kind. */
+  --color-node-process: #eef6fe;
+  --color-node-human: #fff3ec;
+  --color-node-org: #f4f0fe;
+  --color-node-env: #f3f4f7;
+
+  /* Item type chips (box, arrow, finding). */
+  --color-chip-box-bg: #e8f1ff;
+  --color-chip-box: #2557a7;
+  --color-chip-arrow-bg: #fff4e0;
+  --color-chip-arrow: #9a5b00;
+  --color-chip-finding-bg: #f6effe;
+  --color-chip-finding: #7a3fb8;
+
+  /* The diagram grid: visible, but quiet. */
+  --color-grid-minor: rgb(23 24 28 / 0.05);
+  --color-grid-major: rgb(23 24 28 / 0.09);
+
+  --font-sans:
+    'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+
+  --animate-hue: hue-shift 9s ease-in-out infinite;
+  @keyframes hue-shift {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+}
+
+/* The brand gradient as a background, e.g. step numbers and small accents. */
+@utility bg-brand {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-peach),
+    var(--color-rose) 40%,
+    var(--color-orchid) 65%,
+    var(--color-sky)
+  );
+}
+
+/* Sidebar number badges: sky blue into violet, so they differ from the warm Pro badge. */
+@utility bg-badge {
+  background-image: linear-gradient(100deg, #4fb0f5, #7f8cf6 55%, #a57cf3);
+}
+@utility bg-badge-soft {
+  background-image: linear-gradient(100deg, rgb(79 176 245 / 0.16), rgb(165 124 243 / 0.18));
+}
+
+/* Gradient text that slowly shifts its hue, like the "CAST" in the logo. */
+@utility text-brand {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-peach),
+    var(--color-pink) 30%,
+    var(--color-violet) 60%,
+    var(--color-azure) 80%,
+    var(--color-peach)
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A white box with a gradient border (2px), for the main call to action. */
+@utility border-brand {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+        45deg,
+        var(--color-peach),
+        var(--color-rose) 35%,
+        var(--color-orchid) 62%,
+        var(--color-sky)
+      )
+      border-box;
+}
+
+/*
+ * Dark theme: the class "dark" on <html> (see store/themeStore.ts). Only on screen, so
+ * printing is always light. Inside ".light" (the PNG export) everything stays light too.
+ */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *):not(:where(.light, .light *)) {
+      @slot;
+    }
+  }
+}
+
+/* React Flow picks its colours from color-scheme: follow our theme, not the computer's. */
+:root,
+.react-flow {
+  color-scheme: light;
+}
+@media screen {
+  .dark .react-flow {
+    color-scheme: dark;
+  }
+  .dark .light .react-flow,
+  .dark .react-flow.light {
+    color-scheme: light;
+  }
+}
+
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --color-ink: #e8eaf2;
+    --color-ink-soft: #a3a9bb;
+    --color-paper: #0f1117;
+    --color-surface: #171a23;
+    --color-mist: #1c2333;
+    --color-line: #2b3142;
+    --color-accent: #f07aae;
+    --color-focus: #c08cf7;
+    --color-ok: #4fd1b5;
+    --color-ok-bg: #0f2e29;
+    --color-check: #f2a36b;
+    --color-check-bg: #36230f;
+    --color-missing: #f27aa6;
+    --color-missing-bg: #3a1526;
+    --color-code-bg: #2a2346;
+    --color-code: #c4b5fd;
+    --color-focus-bg: #2a1f3d;
+    --color-warm-bg: #33240f;
+    --color-amber: #f5b23e;
+    --color-broken: #f06b72;
+    --color-arrow-control: #d5d9e6;
+    --color-arrow-feedback: #4fb0f5;
+    --color-arrow-coordination: #b09cf8;
+    --color-arrow-disturbance: #f0965a;
+    --color-node-process: #16273a;
+    --color-node-human: #34231a;
+    --color-node-org: #251f3d;
+    --color-node-env: #20232c;
+    --color-chip-box-bg: #17294a;
+    --color-chip-box: #8fb8f5;
+    --color-chip-arrow-bg: #33260d;
+    --color-chip-arrow: #f5c46b;
+    --color-chip-finding-bg: #2a1f3d;
+    --color-chip-finding: #cfa8f7;
+    --color-grid-minor: rgb(255 255 255 / 0.04);
+    --color-grid-major: rgb(255 255 255 / 0.08);
+  }
+
+  /* The PNG export of a diagram: light colours even in the dark theme. */
+  .dark .light {
+    color-scheme: light;
+    --color-ink: #17181c;
+    --color-ink-soft: #5d6272;
+    --color-paper: #f5f8fd;
+    --color-surface: #ffffff;
+    --color-mist: #e8f3fe;
+    --color-line: #e2e6ef;
+    --color-accent: #c8467f;
+    --color-focus: #b66df2;
+    --color-ok: #0f8577;
+    --color-ok-bg: #e7f7f3;
+    --color-check: #b9531c;
+    --color-check-bg: #fff2ea;
+    --color-missing: #cc3470;
+    --color-missing-bg: #fdecf3;
+    --color-code-bg: #f1ecfe;
+    --color-code: #5a3fc0;
+    --color-focus-bg: #f6effe;
+    --color-warm-bg: #fff4e8;
+    --color-amber: #f5a524;
+    --color-broken: #d9363e;
+    --color-arrow-control: #17181c;
+    --color-arrow-feedback: #1b98f2;
+    --color-arrow-coordination: #9b7cf6;
+    --color-arrow-disturbance: #e07a3f;
+    --color-node-process: #eef6fe;
+    --color-node-human: #fff3ec;
+    --color-node-org: #f4f0fe;
+    --color-node-env: #f3f4f7;
+    --color-chip-box-bg: #e8f1ff;
+    --color-chip-box: #2557a7;
+    --color-chip-arrow-bg: #fff4e0;
+    --color-chip-arrow: #9a5b00;
+    --color-chip-finding-bg: #f6effe;
+    --color-chip-finding: #7a3fb8;
+    --color-grid-minor: rgb(23 24 28 / 0.05);
+    --color-grid-major: rgb(23 24 28 / 0.09);
+  }
+
+  /* React Flow's zoom buttons and labels follow the theme. */
+  .dark .react-flow {
+    --xy-controls-button-background-color: var(--color-surface);
+    --xy-controls-button-background-color-hover: var(--color-mist);
+    --xy-controls-button-color: var(--color-ink);
+    --xy-controls-button-color-hover: var(--color-ink);
+    --xy-controls-button-border-color: var(--color-line);
+    --xy-controls-box-shadow: 0 0 2px 1px rgb(0 0 0 / 0.4);
+    --xy-edge-label-background-color: var(--color-surface);
+    --xy-edge-label-color: var(--color-ink);
+    --xy-handle-background-color: var(--color-ink-soft);
+  }
+
+  /* Softer corner glows on the dark base. */
+  .dark body {
+    background-image:
+      radial-gradient(55% 45% at 100% 0%, rgb(244 137 173 / 0.07), transparent 70%),
+      radial-gradient(50% 45% at 0% 100%, rgb(150 203 250 / 0.08), transparent 70%),
+      radial-gradient(40% 35% at 70% 100%, rgb(255 140 81 / 0.05), transparent 70%);
+  }
+}
+
+/* A gap the Review page jumped to: glows for a moment so the eye finds it. */
+[data-jump] {
+  animation: jump-glow 2.6s ease-out;
+  border-radius: 0.75rem;
+}
+@keyframes jump-glow {
+  0%,
+  35% {
+    box-shadow:
+      0 0 0 3px var(--color-focus),
+      0 0 28px rgb(182 109 242 / 0.55);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px transparent,
+      0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-jump] {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--color-focus);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  /* Soft colour glows in the corners, like dawn light, on a bright base. */
+  background-image:
+    radial-gradient(55% 45% at 100% 0%, rgb(244 137 173 / 0.16), transparent 70%),
+    radial-gradient(50% 45% at 0% 100%, rgb(150 203 250 / 0.3), transparent 70%),
+    radial-gradient(40% 35% at 70% 100%, rgb(255 140 81 / 0.1), transparent 70%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hue {
+    animation: none;
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  body {
+    background: white;
+  }
+  @page {
+    margin: 15mm;
+  }
+}
+
+/* While a picture is taken: colours switch at once, not with a fade (export/diagramImage.ts). */
+.no-motion,
+.no-motion * {
+  transition: none !important;
+}

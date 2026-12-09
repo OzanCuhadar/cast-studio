@@ -1,0 +1,20 @@
+/* Accident path: dashes run along the arrow, from where it starts to where it ends. */
+@keyframes cast-path-flow {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cast-path-flow {
+  stroke-dasharray: 12 10;
+  animation: cast-path-flow 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cast-path-flow {
+    animation: none;
+  }
+}

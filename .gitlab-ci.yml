@@ -1,0 +1,52 @@
+# CI for CAST Studio: every push runs the checks and tests.
+# The main branch is also published to GitLab Pages.
+image: node:24
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+before_script:
+  - npm ci --cache .npm --prefer-offline
+
+stages:
+  - check
+  - test
+  - build
+  - deploy
+
+lint-and-types:
+  stage: check
+  script:
+    - npm run lint
+    - npm run format:check
+    - npm run typecheck
+
+unit-tests:
+  stage: test
+  script:
+    - npm test
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist
+    expire_in: 1 week
+
+pages:
+  stage: deploy
+  script:
+    - npm run build
+    - rm -rf public
+    - mv dist public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
