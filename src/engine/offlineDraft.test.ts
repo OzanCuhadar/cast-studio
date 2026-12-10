@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyProject } from '../model/operations';
 import { buildReports } from '../import/splitPassages';
 import { checkProject } from '../rules/completeness';
-import { applyDraft } from './applyDraft';
+import { applyDraft, clearedForDraft } from './applyDraft';
 import { neutral, offlineDraft } from './offlineDraft';
+import { emptyDraft } from '../ai/draftSchema';
 
 /** A short report in the style of an NTSB highway accident report. */
 const TEXT = [
@@ -149,6 +150,7 @@ describe('applyDraft', () => {
             status: 'worked',
             statusNote: '',
             passageIds: ['99.9'],
+            reasons: [],
           },
         ],
       },
@@ -208,6 +210,7 @@ describe('broken arrows and their findings', () => {
           owner: 'Uber Technologies, Inc., Advanced Technologies Group',
           addressesRefs: [],
           passageIds: [],
+          reasons: [],
         },
       ],
     };
@@ -220,5 +223,100 @@ describe('broken arrows and their findings', () => {
     expect(of(atg.id).length).toBeGreaterThan(0);
     expect(of(atg.id).every((f) => fixed.has(f.id))).toBe(true);
     expect(of(ads.id).every((f) => fixed.has(f.id))).toBe(true);
+  });
+});
+
+describe('reasons on drafted links', () => {
+  it('gives each link the reason for its own sentence, after dropping duplicates and unknown ids', () => {
+    const [small] = buildReports([
+      { name: 'small.txt', text: 'The tank overflowed. The operator was away.' },
+    ]);
+    const [first, second] = small!.passages;
+    const draft = {
+      ...emptyDraft(),
+      losses: [
+        {
+          ref: 'L1',
+          text: 'Water damage',
+          passageIds: ['99.9', first!.id, first!.id, second!.id],
+          reasons: ['Unknown', 'Says the tank overflowed', 'Again', ''],
+        },
+      ],
+    };
+    const p = applyDraft(createEmptyProject('T'), [small!], draft, 'ai');
+    expect(p.evidence.map((e) => [e.passageId, e.note])).toEqual([
+      [first!.id, 'Says the tank overflowed'],
+      [second!.id, 'Drafted by Claude'],
+    ]);
+  });
+
+  it('the rules draft says which rule picked each sentence', () => {
+    const p = applyDraft(createEmptyProject('T'), [report!], offlineDraft(report!), 'rules');
+    const notes = new Set(p.evidence.map((e) => e.note));
+    expect(notes.has('Drafted by rules')).toBe(false);
+    expect([...notes].some((n) => n?.startsWith('Gives the time'))).toBe(true);
+  });
+});
+
+describe('drafting again', () => {
+  const draft = offlineDraft(report!);
+  const counts = (p: ReturnType<typeof createEmptyProject>) =>
+    [
+      p.losses,
+      p.hazards,
+      p.constraints,
+      p.events,
+      p.components,
+      p.links,
+      p.findings,
+      p.systemicFactors,
+      p.recommendations,
+      p.evidence,
+      p.suggestions,
+    ].map((list) => list.length);
+
+  it('adds nothing twice when the same draft is merged again', () => {
+    const once = applyDraft(createEmptyProject('T'), [report!], draft, 'rules');
+    const twice = applyDraft(once, [report!], draft, 'rules', { merge: true });
+    expect(counts(twice)).toEqual(counts(once));
+  });
+
+  it('keeps the engineer’s own links and the links they removed', () => {
+    const once = applyDraft(createEmptyProject('T'), [report!], draft, 'rules');
+    const [first, second] = once.evidence;
+    const edited = {
+      ...once,
+      evidence: once.evidence.map((e) =>
+        e.id === first!.id
+          ? { ...e, status: 'dismissed' as const }
+          : e.id === second!.id
+            ? { ...e, source: 'manual' as const }
+            : e,
+      ),
+    };
+    const merged = applyDraft(edited, [report!], draft, 'rules', { merge: true });
+    expect(merged.evidence.find((e) => e.id === first!.id)?.status).toBe('dismissed');
+    expect(
+      merged.evidence.filter((e) => e.itemId === first!.itemId && e.passageId === first!.passageId),
+    ).toHaveLength(1);
+    expect(merged.evidence.find((e) => e.id === second!.id)?.source).toBe('manual');
+  });
+
+  it('keeps the place of boxes already drawn', () => {
+    const once = applyDraft(createEmptyProject('T'), [report!], draft, 'rules');
+    const moved = {
+      ...once,
+      components: once.components.map((c) => ({ ...c, position: { x: 999, y: 999 } })),
+    };
+    const merged = applyDraft(moved, [report!], draft, 'rules', { merge: true });
+    expect(merged.components.every((c) => c.position.x === 999)).toBe(true);
+  });
+
+  it('replacing starts from the same analysis without items', () => {
+    const once = applyDraft(createEmptyProject('T'), [report!], draft, 'rules');
+    const cleared = clearedForDraft({ ...once, reports: [report!] });
+    expect(cleared.id).toBe(once.id);
+    expect(cleared.reports).toHaveLength(1);
+    expect(counts(cleared).every((n) => n === 0)).toBe(true);
   });
 });

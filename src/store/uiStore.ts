@@ -6,8 +6,10 @@
 import { create } from 'zustand';
 import type { HighlightLevel } from '../model/schema';
 
-/** "select": clicking picks sentences. A level or "erase": clicking highlights right away. */
-export type Pen = 'select' | HighlightLevel | 'erase';
+/** "sentence": a click or drag takes whole sentences. "marker": exactly the dragged words. */
+export type PenMode = 'sentence' | 'marker';
+/** The colour the pen puts on (null: none, only pick), or the eraser. */
+export type PenColour = HighlightLevel | null | 'erase';
 
 interface UiState {
   /** Whether the report panel is shown on the right. */
@@ -25,9 +27,11 @@ interface UiState {
   /** Follows the selection (e.g. a box in Step 2) while the panel is open. */
   followItem: (itemId: string | null) => void;
   closeReport: () => void;
-  /** The highlighter pen, the same in every report view. */
-  pen: Pen;
-  setPen: (pen: Pen) => void;
+  /** The highlighter, the same in every report view. */
+  penMode: PenMode;
+  setPenMode: (mode: PenMode) => void;
+  penColour: PenColour;
+  setPenColour: (colour: PenColour) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -39,6 +43,13 @@ export const useUiStore = create<UiState>()((set) => ({
   clearReportItem: () => set({ reportItemId: null }),
   followItem: (itemId) => set((s) => (s.reportOpen && itemId ? { reportItemId: itemId } : s)),
   closeReport: () => set({ reportOpen: false, reportItemId: null }),
-  pen: 'select',
-  setPen: (pen) => set({ pen }),
+  penMode: 'sentence',
+  setPenMode: (penMode) =>
+    // The marker always colours: it starts with Important.
+    set((s) => ({
+      penMode,
+      penColour: penMode === 'marker' && s.penColour === null ? 'high' : s.penColour,
+    })),
+  penColour: null,
+  setPenColour: (penColour) => set({ penColour }),
 }));

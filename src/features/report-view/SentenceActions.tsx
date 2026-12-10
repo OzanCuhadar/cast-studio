@@ -5,14 +5,12 @@
 import { X } from 'lucide-react';
 import { Button } from '../../components/ui';
 import type { RankedPassage } from '../../engine/relevance';
-import { HIGHLIGHT_LABEL, HIGHLIGHT_LEVELS, sharedHighlight } from '../../model/highlights';
 import { describeItem, findItem } from '../../model/items';
 import type { Project } from '../../model/schema';
 import { useProjectStore } from '../../store/projectStore';
 import { LEVEL_STYLE } from './levelStyles';
 import { LinkPicker } from './LinkPicker';
 import { NewItemMenu } from './NewItemMenu';
-import { PenDot } from './PenBar';
 
 /**
  * The picked sentence(s), with what the engineer can do with them: see and remove links (AI
@@ -39,7 +37,6 @@ export function SentenceActions({
   onShow: (itemId: string) => void;
   onClose: () => void;
 }) {
-  const highlight = useProjectStore((s) => s.highlight);
   const markNotRelevant = useProjectStore((s) => s.markNotRelevant);
   const unlink = useProjectStore((s) => s.unlinkPassage);
   const link = useProjectStore((s) => s.linkPassages);
@@ -59,7 +56,10 @@ export function SentenceActions({
     .filter((d) => d !== undefined);
   /** Only the AI linked it (the engineer has not confirmed it by linking it themselves). */
   const byAi = (id: string) => links.filter((e) => e.itemId === id).every((e) => e.source === 'ai');
-  const pen = sharedHighlight(project, reportId, ids);
+  /** Why each item uses these sentences (the AI's reason, or the engineer's note). */
+  const reasonOf = (id: string) =>
+    links.find((e) => e.itemId === id && e.note && !/^Drafted by /.test(e.note))?.note;
+  const reasons = linked.map((d) => ({ code: d.code, why: reasonOf(d.id) })).filter((r) => r.why);
   const unlinkAll = (id: string) =>
     ids.forEach((passageId) => unlink({ itemId: id, reportId, passageId }));
   const targetLinked = target ? linked.some((d) => d.id === target.id) : false;
@@ -104,8 +104,8 @@ export function SentenceActions({
                 type="button"
                 onClick={() => onShow(d.id)}
                 title={`${d.type}${d.kind ? ` · ${d.kind}` : ''}: ${d.text}${
-                  byAi(d.id) ? ' · linked by the AI draft; link it yourself to confirm' : ''
-                }`}
+                  reasonOf(d.id) ? `\nWhy: ${reasonOf(d.id)}` : ''
+                }${byAi(d.id) ? '\nLinked by the AI draft; link it yourself to confirm.' : ''}`}
                 className="rounded-l-full py-0.5 pl-2 hover:underline"
               >
                 {d.code}
@@ -124,6 +124,15 @@ export function SentenceActions({
               >
                 ×
               </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {reasons.length > 0 && (
+        <ul className="space-y-0.5 text-xs text-ink-soft" aria-label="Why these links">
+          {reasons.map((r) => (
+            <li key={r.code} className="line-clamp-2">
+              <span className="font-semibold text-ink">Why {r.code}:</span> {r.why}
             </li>
           ))}
         </ul>
@@ -165,32 +174,6 @@ export function SentenceActions({
           quote={quote}
           componentId={componentId}
         />
-      </div>
-      <div className="flex flex-wrap items-center gap-1 text-xs text-ink-soft">
-        <span className="mr-0.5">Pen:</span>
-        {HIGHLIGHT_LEVELS.map((lvl) => (
-          <button
-            key={lvl}
-            type="button"
-            aria-pressed={pen === lvl}
-            onClick={() => highlight(reportId, ids, lvl)}
-            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold transition ${
-              pen === lvl ? 'bg-ink/10 text-ink' : 'hover:bg-ink/5'
-            }`}
-          >
-            <PenDot level={lvl} />
-            {HIGHLIGHT_LABEL[lvl]}
-          </button>
-        ))}
-        {pen && (
-          <button
-            type="button"
-            onClick={() => highlight(reportId, ids, null)}
-            className="rounded-full px-1.5 py-0.5 hover:bg-ink/5"
-          >
-            Remove colour
-          </button>
-        )}
       </div>
     </div>
   );

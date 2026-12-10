@@ -37,9 +37,12 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 export function ChatDraftPanel({
   project,
   onDone,
+  merge = false,
 }: {
   project: Project;
   onDone: (drafted: Project) => void;
+  /** Drafting again: keep what is there, add only what is new. */
+  merge?: boolean;
 }) {
   const [answer1, setAnswer1] = useState('');
   const [answer2, setAnswer2] = useState('');
@@ -51,7 +54,7 @@ export function ChatDraftPanel({
     setError(null);
     try {
       const draft = mergeParts(parseChatAnswer(answer1, 1), parseChatAnswer(answer2, 2));
-      onDone(applyDraft(project, project.reports, draft, 'ai'));
+      onDone(applyDraft(project, project.reports, draft, 'ai', { merge }));
     } catch (e) {
       setError(
         e instanceof ChatAnswerError || e instanceof Error ? e.message : 'Could not read it.',

@@ -138,6 +138,24 @@ describe('import of a real NTSB report', () => {
       .concat(draft.critique.map((c) => c.passageId));
     // A change to the sentence splitter must not silently break the example's evidence.
     expect(cited.filter((id) => !ids.has(id))).toEqual([]);
+    // Every link of the example says why that sentence supports the item.
+    const items = [
+      ...draft.losses,
+      ...draft.hazards,
+      ...draft.constraints,
+      ...draft.events,
+      ...draft.components,
+      ...draft.links,
+      ...draft.findings,
+      ...draft.systemicFactors,
+      ...draft.recommendations,
+    ];
+    expect(
+      items.filter(
+        (item) =>
+          item.reasons.length !== item.passageIds.length || item.reasons.some((r) => !r.trim()),
+      ),
+    ).toEqual([]);
 
     const project = {
       ...applyDraft(createEmptyProject('Tempe'), [report], draft, 'ai'),

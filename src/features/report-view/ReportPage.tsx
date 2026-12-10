@@ -23,8 +23,8 @@ import { TONE_CLASS } from './documentTones';
 import { NewItemMenu } from './NewItemMenu';
 import { ReportDocument } from './PdfView';
 import type { TextSelection } from './PdfView';
-import { PenBar, PenLegend } from './PenBar';
-import { linkedUnderlines, penTones, usePenAction } from './penTools';
+import { LinkedLegend, PenBar } from './PenBar';
+import { linkedUnderlines, penMarks, penTones, usePen } from './penTools';
 import { SentenceActions } from './SentenceActions';
 import { SentenceInfo } from './SentenceInfo';
 
@@ -46,7 +46,7 @@ export function ReportPage() {
   // "Document": the report as it looks (the PDF); "Sentences": the numbered list.
   const [view, setView] = useState<'document' | 'sentences'>('document');
   const [picked, setPicked] = useState<({ reportId: string } & TextSelection) | null>(null);
-  const penAction = usePenAction();
+  const penFor = usePen();
   const flagged = useMemo(
     () =>
       new Map(
@@ -179,6 +179,9 @@ export function ReportPage() {
           const tones = penTones(project, report.id);
           if (marks) for (const id of marks.keys()) tones.set(id, 'orange');
           const underlines = linkedUnderlines(project, report.id);
+          const pen = penFor(report.id, (sel) =>
+            setPicked(sel ? { reportId: report.id, ...sel } : null),
+          );
           const pickedHere = picked?.reportId === report.id ? picked : null;
           const passages = (pickedHere?.passageIds ?? [])
             .map((id) => report.passages.find((p) => p.id === id))
@@ -193,7 +196,23 @@ export function ReportPage() {
               }`}
             >
               <div className="sticky top-0 z-10 -mx-1 mb-3 space-y-2 rounded-xl border border-line bg-surface/95 px-3 py-2 backdrop-blur">
-                {pickedHere && passages.length > 0 ? (
+                <PenBar
+                  onColour={pen.onColour(pickedHere?.passageIds ?? [])}
+                  legend={
+                    <span className="inline-flex flex-wrap items-center gap-x-3">
+                      <LinkedLegend />
+                      {critique && (
+                        <span className="inline-flex items-center gap-1">
+                          <span
+                            className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.orange}`}
+                          />
+                          Wording CAST warns about
+                        </span>
+                      )}
+                    </span>
+                  }
+                />
+                {pickedHere && passages.length > 0 && (
                   <>
                     {single && marks?.get(single.id) && (
                       <p className="text-sm">
@@ -210,19 +229,7 @@ export function ReportPage() {
                       onClose={() => setPicked(null)}
                     />
                   </>
-                ) : (
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-                    <PenLegend />
-                    {critique && (
-                      <span className="inline-flex items-center gap-1">
-                        <span className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.orange}`} />
-                        Wording CAST warns about
-                      </span>
-                    )}
-                    <span>· Click a sentence or select text to link it or make a new item.</span>
-                  </p>
                 )}
-                <PenBar />
               </div>
               <div className="max-h-[75vh] overflow-auto rounded-xl bg-[#eef0f5] dark:bg-[#0b0d12] p-3">
                 <ReportDocument
@@ -235,14 +242,9 @@ export function ReportPage() {
                       ? new Set(pickedHere.passageIds)
                       : undefined
                   }
-                  onPick={(passageId) => {
-                    if (!penAction(report.id, [passageId]))
-                      setPicked({ reportId: report.id, passageIds: [passageId] });
-                  }}
-                  onSelect={(sel) => {
-                    if (!penAction(report.id, sel.passageIds))
-                      setPicked({ reportId: report.id, ...sel });
-                  }}
+                  marks={penMarks(project, report.id)}
+                  onPick={pen.onPick}
+                  onSelect={pen.onSelect}
                   info={{
                     has: (id) => hasSentenceInfo(project, id, report.id),
                     render: (id) => (

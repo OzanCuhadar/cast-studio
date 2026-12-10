@@ -10,7 +10,7 @@
  * up to date: questions whose item was deleted ask again, new report-wording questions are
  * added, and items no report sentence supports any more are listed.
  */
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
@@ -24,6 +24,7 @@ import { DraftChooser } from '../import/DraftChooser';
 import { DemoBadge } from '../import/ImportReportDialog';
 import { PlanComparison } from '../../components/PlanComparison';
 import { CastPanel } from './CastPanel';
+import { DraftAgainDialog } from './DraftAgainDialog';
 import { checkCounts, ghostId, ghostSuggestions, relatedTo } from './highlight';
 import type { Highlight, PointerHandlers, Target } from './highlight';
 import { ReasoningPanel } from './ReasoningPanel';
@@ -42,7 +43,7 @@ import type { Underline } from '../report-view/documentTones';
 import { LinkPicker } from '../report-view/LinkPicker';
 import { NewItemMenu } from '../report-view/NewItemMenu';
 import { PenBar } from '../report-view/PenBar';
-import { usePenAction } from '../report-view/penTools';
+import { penMarks, usePen } from '../report-view/penTools';
 import { SentenceActions } from '../report-view/SentenceActions';
 
 const same = (a: Target | null, b: Target | null) => a?.type === b?.type && a?.id === b?.id;
@@ -98,8 +99,8 @@ function DraftNow() {
 export function ReportCheckPage() {
   const plan = usePlanStore((s) => s.plan);
   const project = useProject();
-  // Drafting is free offline; only the scripted AI demo needs Pro. Drafting again on an
-  // analysis that already has items would duplicate them, so it is only offered when empty.
+  // Drafting is free offline; only the scripted AI demo needs Pro. An analysis that already
+  // has items is drafted again from the check view ("Draft again…"), never duplicated.
   if (project.reports.length > 0 && project.suggestions.length === 0 && !hasItems(project))
     return <DraftNow />;
   // The scripted demo's suggestions have no source; they are the Pro preview.
@@ -123,6 +124,7 @@ function DraftedBy() {
 }
 
 function CheckView() {
+  const [draftAgain, setDraftAgain] = useState(false);
   const project = useProject();
   const report = project.reports[0];
   const [hover, setHover] = useState<Target | null>(null);
@@ -242,7 +244,14 @@ function CheckView() {
           <RefreshCw className={scanning ? 'animate-spin' : ''} />
           {scanning ? 'Checking…' : 'Run check again'}
         </Button>
+        <Button
+          onClick={() => setDraftAgain(true)}
+          title="Draft the CAST from the report again, without copying what is already there"
+        >
+          <Sparkles /> Draft again…
+        </Button>
       </header>
+      {draftAgain && <DraftAgainDialog onClose={() => setDraftAgain(false)} />}
 
       {recheckResult && (
         <RecheckBanner
@@ -381,24 +390,35 @@ function DocumentWithCard({
     () => new Set([...(highlight.soft?.passages ?? []), ...(highlight.strong?.passages ?? [])]),
     [highlight],
   );
-  // The engineer's pen shows as a coloured line under the sentence (the marks keep the colour).
+  // The engineer's colours show as a coloured line under the words (the check keeps the colour).
   const underlines = useMemo(() => {
     const map = new Map<string, Underline>();
     for (const h of project.highlights) {
-      if (h.reportId === report.id) map.set(h.passageId, PEN_TONE[h.level]);
+      if (h.reportId === report.id && h.start === undefined)
+        map.set(h.passageId, PEN_TONE[h.level]);
     }
     return map;
   }, [project.highlights, report.id]);
-  const penAction = usePenAction();
+  const marks = useMemo(() => penMarks(project, report.id), [project, report.id]);
+  const penFor = usePen();
   // Text selected across sentences: link them yourself, also to the pinned item.
   const [selection, setSelection] = useState<TextSelection | null>(null);
   const selected = (selection?.passageIds ?? [])
     .map((id) => report.passages.find((p) => p.id === id))
     .filter((p) => p !== undefined);
   const pinnedItem = pinned?.type === 'item' && findItem(project, pinned.id) ? pinned.id : null;
+  // One clicked sentence opens its card (what the draft says); more, or marked words, open
+  // the sentence tools.
+  const pen = penFor(report.id, (sel) => {
+    if (sel && sel.passageIds.length === 1 && !sel.quote) {
+      setSelection(null);
+      handlers.onPin({ type: 'passage', id: sel.passageIds[0]! });
+    } else setSelection(sel);
+  });
   return (
     <div>
       <div className="sticky -top-5 z-10 -mx-5 mb-3 space-y-2 bg-surface/95 px-5 py-2 backdrop-blur">
+        <PenBar onColour={pen.onColour(selection?.passageIds ?? (passage ? [passage.id] : []))} />
         {selected.length > 0 ? (
           <SentenceActions
             project={project}
@@ -435,21 +455,16 @@ function DocumentWithCard({
             link it yourself (Link to…) or make a new item.
           </p>
         )}
-        <PenBar />
       </div>
       <ReportDocument
         report={report}
         tones={tones}
         focusId={focusId}
         underlines={underlines}
-        onPick={(id) => {
-          if (penAction(report.id, [id])) return;
-          setSelection(null);
-          handlers.onPin({ type: 'passage', id });
-        }}
-        onSelect={(sel) => {
-          if (!penAction(report.id, sel.passageIds)) setSelection(sel);
-        }}
+        marks={marks}
+        marksAsLine
+        onPick={pen.onPick}
+        onSelect={pen.onSelect}
         glowIds={selected.length > 0 ? new Set(selection?.passageIds) : glowIds}
         info={{
           has: (id) => hasSentenceInfo(project, id, report.id),

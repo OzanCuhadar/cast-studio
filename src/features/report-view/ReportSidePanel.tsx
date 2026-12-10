@@ -26,8 +26,8 @@ import { ReportDocument } from './PdfView';
 import type { TextSelection } from './PdfView';
 import { SentenceInfo } from './SentenceInfo';
 import { SentenceActions } from './SentenceActions';
-import { PenBar, PenLegend } from './PenBar';
-import { linkedUnderlines, penTones, usePenAction } from './penTools';
+import { LinkedLegend, PenBar } from './PenBar';
+import { linkedUnderlines, penMarks, penTones, usePen } from './penTools';
 
 /** Rendered by the Layout next to every page; shows nothing while closed. */
 export function ReportSidePanel() {
@@ -178,6 +178,8 @@ function NoReport() {
   );
 }
 
+const NO_EVIDENCE: Project['evidence'] = [];
+
 function SentencesView({
   ranked,
   itemId,
@@ -194,7 +196,19 @@ function SentencesView({
   const markImportant = useProjectStore((s) => s.markImportant);
   const markNotRelevant = useProjectStore((s) => s.markNotRelevant);
   const unlink = useProjectStore((s) => s.unlinkPassage);
+  const evidence = useProjectStore((s) => s.project?.evidence ?? NO_EVIDENCE);
   const count = (level: RelevanceLevel) => ranked.filter((r) => r.level === level).length;
+  /** Why this item uses the sentence: the draft's reason or the engineer's note. */
+  const reasonFor = (reportId: string, passageId: string) =>
+    evidence.find(
+      (e) =>
+        e.itemId === itemId &&
+        e.reportId === reportId &&
+        e.passageId === passageId &&
+        e.status === 'accepted' &&
+        e.note &&
+        !/^Drafted by /.test(e.note),
+    )?.note;
 
   if (ranked.length === 0) {
     return (
@@ -243,6 +257,12 @@ function SentencesView({
                     <HighlightedText text={r.passage.text} matched={r.matched} />
                   </p>
                 </div>
+                {reasonFor(r.reportId, r.passage.id) && (
+                  <p className="mt-1 pl-1 text-xs text-ink-soft">
+                    <span className="font-semibold text-ink">Why:</span>{' '}
+                    {reasonFor(r.reportId, r.passage.id)}
+                  </p>
+                )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
                   <span className="mr-auto text-xs font-semibold">
                     {style.icon} {style.word}
@@ -312,7 +332,6 @@ function FullReportView({
   );
   const openReport = useUiStore((s) => s.openReport);
   const report = project.reports[reportIndex] ?? project.reports[0];
-  const penAction = usePenAction();
   // For one item: its ranked sentences. Reading the whole report: the engineer's pen colours,
   // and a green line under every sentence the analysis uses.
   const tones = useMemo(() => {
@@ -325,6 +344,10 @@ function FullReportView({
     }
     return map;
   }, [ranked, report, itemId, project]);
+  const marks = useMemo(
+    () => (report ? penMarks(project, report.id) : undefined),
+    [project, report],
+  );
   const underlines = useMemo(
     () => (report && !itemId ? linkedUnderlines(project, report.id) : undefined),
     [project, report, itemId],
@@ -335,18 +358,20 @@ function FullReportView({
     () => (selectedIds.length > 1 ? new Set(selectedIds) : undefined),
     [selectedIds],
   );
+  const penFor = usePen();
   if (!report) return null;
-  const picked = selectedIds
-    .map((id) => report.passages.find((p) => p.id === id))
-    .filter((p) => p !== undefined);
   const pick = (next: TextSelection | null) => {
     setSelection(next);
     onFocus(next?.passageIds[0] ?? null);
   };
+  const pen = penFor(report.id, pick);
+  const picked = selectedIds
+    .map((id) => report.passages.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
 
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur">
+      <div className="sticky -top-4 z-10 -mx-4 -mt-4 mb-3 space-y-2 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur">
         {project.reports.length > 1 && (
           <div className="mb-2 flex flex-wrap gap-1">
             {project.reports.map((rep, i) => (
@@ -366,7 +391,26 @@ function FullReportView({
             ))}
           </div>
         )}
-        {picked.length > 0 ? (
+        <PenBar
+          onColour={pen.onColour(selectedIds)}
+          legend={
+            itemId ? (
+              <span className="inline-flex flex-wrap items-center gap-x-3">
+                {(['important', 'maybe', 'mentioned'] as const).map((level) => (
+                  <span key={level} className="inline-flex items-center gap-1">
+                    <span
+                      className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS[LEVEL_TONE[level]!]}`}
+                    />
+                    {LEVEL_STYLE[level].word}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <LinkedLegend />
+            )
+          }
+        />
+        {picked.length > 0 && (
           <SentenceActions
             project={project}
             reportId={report.id}
@@ -382,37 +426,17 @@ function FullReportView({
             onShow={openReport}
             onClose={() => pick(null)}
           />
-        ) : (
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-            {itemId ? (
-              (['important', 'maybe', 'mentioned'] as const).map((level) => (
-                <span key={level} className="inline-flex items-center gap-1">
-                  <span
-                    className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS[LEVEL_TONE[level]!]}`}
-                  />
-                  {LEVEL_STYLE[level].word}
-                </span>
-              ))
-            ) : (
-              <PenLegend />
-            )}
-            <span>· Click a sentence or select text to use it.</span>
-          </p>
         )}
-        <PenBar className="mt-2" />
       </div>
       <ReportDocument
         report={report}
         tones={tones}
         underlines={underlines}
+        marks={marks}
         focusId={selectedIds[0] ?? null}
         glowIds={glowIds}
-        onPick={(id) => {
-          if (!penAction(report.id, [id])) pick({ passageIds: [id] });
-        }}
-        onSelect={(sel) => {
-          if (!penAction(report.id, sel.passageIds)) pick(sel);
-        }}
+        onPick={pen.onPick}
+        onSelect={pen.onSelect}
         info={{
           has: (id) => hasSentenceInfo(project, id, report.id),
           render: (id) => (

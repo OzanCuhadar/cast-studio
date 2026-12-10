@@ -93,6 +93,7 @@ function withDefaults(data: unknown, part: ChatPart): unknown {
       item && typeof item === 'object'
         ? {
             passageIds: [],
+            reasons: [],
             ...Object.fromEntries(
               Object.entries(item as Record<string, unknown>).filter(([, v]) => v !== null),
             ),

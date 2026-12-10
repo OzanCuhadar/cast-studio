@@ -4,11 +4,15 @@
  * in levels, and suggestions for the report wording CAST questions. Pure, unit-tested.
  *
  * The draft is not trusted: unknown passage ids, box names and refs are dropped, never crash.
+ *
+ * With { merge: true } (drafting again on an analysis with items) an item that is already
+ * there (same text, same box name, same arrow) is reused instead of added again, and only
+ * new sentence links are added; links the engineer removed are not brought back.
  */
 import type { Draft } from '../ai/draftSchema';
 import { newId } from '../model/ids';
 import { layoutByHierarchy } from '../model/layout';
-import { addItem } from '../model/operations';
+import { addItem, createEmptyProject } from '../model/operations';
 import { NEEDS_FIX } from '../rules/completeness';
 import { critiqueOf, offlineDraft } from './offlineDraft';
 import type { EvidenceLink, Project, Report, Suggestion } from '../model/schema';
@@ -23,19 +27,47 @@ const norm = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+export interface DraftOptions {
+  /** Keep what is there; add only what is new. */
+  merge?: boolean;
+}
+
 export function applyDraft(
   start: Project,
   reports: Report[],
   draft: Draft,
   source: 'ai' | 'rules',
+  options: DraftOptions = {},
 ): Project {
   let project = start;
+  const merge = options.merge === true;
+  /** Items already in the analysis, by their normalized text (only when merging). */
+  const known = <T extends { id: string }>(list: T[], key: (item: T) => string) =>
+    new Map(merge ? list.map((item) => [key(item), item.id] as const) : []);
+  const sameLoss = known(start.losses, (l) => norm(l.text));
+  const sameHazard = known(start.hazards, (h) => norm(h.text));
+  const sameConstraint = known(start.constraints, (c) => norm(c.text));
+  const sameEvent = known(start.events, (e) => norm(`${e.time} ${e.description}`));
+  const sameFinding = known(start.findings, (f) => `${f.componentId}|${norm(f.text)}`);
+  const sameSystemic = known(start.systemicFactors, (s) => norm(s.text));
+  const sameRec = known(start.recommendations, (r) => norm(r.text));
+  // An item links to a sentence once; a link the engineer dismissed stays dismissed.
+  const linked = new Set(start.evidence.map((e) => `${e.itemId}|${e.passageId}`));
   // Passage id → its report (ids are unique across reports: "A2.1", "B2.1" …).
   const passages = new Map(reports.flatMap((r) => r.passages.map((p) => [p.id, r.id] as const)));
   const evidence: EvidenceLink[] = [];
-  const cite = (itemId: string, ids: string[], note?: string) => {
+  const fallback = source === 'ai' ? 'Drafted by Claude' : 'Drafted by rules';
+  /** Links the item to its sentences, each with its own reason (the note) when the draft gives one. */
+  const cite = (itemId: string, ids: string[], reasons: string[] = []) => {
+    const why = new Map<string, string>();
+    ids.forEach((id, i) => {
+      const r = reasons[i]?.trim();
+      if (r && !why.has(id)) why.set(id, r);
+    });
     const valid = [...new Set(ids)].filter((id) => passages.has(id)).slice(0, MAX_EVIDENCE);
     for (const passageId of valid) {
+      if (linked.has(`${itemId}|${passageId}`)) continue;
+      linked.add(`${itemId}|${passageId}`);
       evidence.push({
         id: newId(),
         itemId,
@@ -44,7 +76,7 @@ export function applyDraft(
         // Both are drafts the engineer must check; "ai" marks them as not their own decision.
         source: 'ai',
         status: 'accepted',
-        note: note ?? (source === 'ai' ? 'Drafted by Claude' : 'Drafted by rules'),
+        note: why.get(passageId) ?? fallback,
       });
     }
   };
@@ -56,42 +88,60 @@ export function applyDraft(
     project = { ...project, system: { ...project.system, ...draft.system } };
   }
 
+  /** When merging: the item already there, which gets the ref and any new sentence links. */
+  const reuse = (id: string | undefined, ref: string | undefined, ids: string[], why: string[]) => {
+    if (!id) return false;
+    if (ref) refs.set(ref, id);
+    cite(id, ids, why);
+    return true;
+  };
+
   for (const loss of draft.losses) {
     if (!loss.text.trim()) continue;
+    if (reuse(sameLoss.get(norm(loss.text)), loss.ref, loss.passageIds, loss.reasons)) continue;
     const r = addItem(project, 'losses', { text: loss.text });
     project = r.project;
     refs.set(loss.ref, r.item.id);
-    cite(r.item.id, loss.passageIds);
+    cite(r.item.id, loss.passageIds, loss.reasons);
   }
   for (const hazard of draft.hazards) {
     if (!hazard.text.trim()) continue;
+    if (reuse(sameHazard.get(norm(hazard.text)), hazard.ref, hazard.passageIds, hazard.reasons))
+      continue;
     const r = addItem(project, 'hazards', { text: hazard.text, lossIds: byRef(hazard.lossRefs) });
     project = r.project;
     refs.set(hazard.ref, r.item.id);
-    cite(r.item.id, hazard.passageIds);
+    cite(r.item.id, hazard.passageIds, hazard.reasons);
   }
   for (const c of draft.constraints) {
     if (!c.text.trim()) continue;
+    if (reuse(sameConstraint.get(norm(c.text)), undefined, c.passageIds, c.reasons)) continue;
     const r = addItem(project, 'constraints', { text: c.text, hazardIds: byRef(c.hazardRefs) });
     project = r.project;
-    cite(r.item.id, c.passageIds);
+    cite(r.item.id, c.passageIds, c.reasons);
   }
   for (const e of draft.events) {
     if (!e.description.trim()) continue;
+    const eventKey = norm(`${e.time} ${e.description}`);
+    if (reuse(sameEvent.get(eventKey), undefined, e.passageIds, e.reasons)) continue;
     const r = addItem(project, 'events', {
       time: e.time,
       actor: e.actor,
       description: e.description,
     });
     project = r.project;
-    cite(r.item.id, e.passageIds);
+    cite(r.item.id, e.passageIds, e.reasons);
   }
 
   // Boxes: one per name (existing boxes with the same name are reused).
   const boxes = new Map(project.components.map((c) => [norm(c.name), c.id]));
   for (const c of draft.components) {
     const key = norm(c.name);
-    if (!key || boxes.has(key)) continue;
+    if (!key) continue;
+    if (boxes.has(key)) {
+      if (merge) cite(boxes.get(key)!, c.passageIds, c.reasons);
+      continue;
+    }
     const r = addItem(project, 'components', {
       name: c.name.trim(),
       kind: c.kind,
@@ -99,7 +149,7 @@ export function applyDraft(
     });
     project = r.project;
     boxes.set(key, r.item.id);
-    cite(r.item.id, c.passageIds);
+    cite(r.item.id, c.passageIds, c.reasons);
     if (c.responsibilities.trim()) {
       const f = addItem(project, 'findings', {
         componentId: r.item.id,
@@ -130,7 +180,10 @@ export function applyDraft(
     return named?.id;
   };
 
-  const arrows = new Map<string, string>();
+  // Arrows: one per kind, source and target (when merging, also the arrows already drawn).
+  const arrows = new Map<string, string>(
+    merge ? start.links.map((l) => [`${l.kind}:${l.sourceId}:${l.targetId}`, l.id] as const) : [],
+  );
   for (const l of draft.links) {
     const sourceId = box(l.from);
     const targetId = box(l.to);
@@ -139,6 +192,7 @@ export function applyDraft(
     const same = arrows.get(key);
     if (same) {
       if (l.ref) refs.set(l.ref, same);
+      if (merge) cite(same, l.passageIds, l.reasons);
       continue;
     }
     const r = addItem(project, 'links', {
@@ -152,12 +206,14 @@ export function applyDraft(
     project = r.project;
     arrows.set(key, r.item.id);
     if (l.ref) refs.set(l.ref, r.item.id);
-    cite(r.item.id, l.passageIds);
+    cite(r.item.id, l.passageIds, l.reasons);
   }
 
   for (const f of draft.findings) {
     const componentId = box(f.component);
     if (!componentId || !f.text.trim()) continue;
+    const findingKey = `${componentId}|${norm(f.text)}`;
+    if (reuse(sameFinding.get(findingKey), f.ref, f.passageIds, f.reasons)) continue;
     const isFlaw = f.category === 'processModelFlaw';
     const r = addItem(project, 'findings', {
       componentId,
@@ -170,13 +226,14 @@ export function applyDraft(
     });
     project = r.project;
     refs.set(f.ref, r.item.id);
-    cite(r.item.id, f.passageIds);
+    cite(r.item.id, f.passageIds, f.reasons);
   }
 
   project = explainBrokenArrows(project);
 
   for (const s of draft.systemicFactors) {
     if (!s.text.trim()) continue;
+    if (reuse(sameSystemic.get(norm(s.text)), s.ref, s.passageIds, s.reasons)) continue;
     const findingIds = byRef(s.findingRefs);
     const involvedIds = [
       ...new Set(
@@ -191,11 +248,12 @@ export function applyDraft(
     });
     project = r.project;
     refs.set(s.ref, r.item.id);
-    cite(r.item.id, s.passageIds);
+    cite(r.item.id, s.passageIds, s.reasons);
   }
 
   for (const rec of draft.recommendations) {
     if (!rec.text.trim()) continue;
+    if (reuse(sameRec.get(norm(rec.text)), undefined, rec.passageIds, rec.reasons)) continue;
     const r = addItem(project, 'recommendations', {
       text: rec.text,
       addressesIds: byRef(rec.addressesRefs),
@@ -203,28 +261,47 @@ export function applyDraft(
       owner: rec.owner,
     });
     project = r.project;
-    cite(r.item.id, rec.passageIds);
+    cite(r.item.id, rec.passageIds, rec.reasons);
   }
 
   project = fixByOwner(project, box);
 
-  const suggestions = toSuggestions(draft.critique, passages, source);
+  // The same wording question on the same sentence is not asked twice.
+  const asked = new Set(project.suggestions.map((s) => `${s.passageId}|${s.title}`));
+  const suggestions = toSuggestions(draft.critique, passages, source).filter(
+    (s) => !asked.has(`${s.passageId}|${s.title}`),
+  );
 
   const positions = layoutByHierarchy(project.components, project.links);
+  // When merging, the boxes already drawn keep their place; only new ones are placed.
+  const placed = new Set(merge ? start.components.map((c) => c.id) : []);
   return {
     ...project,
-    components: project.components.map((c) => ({ ...c, position: positions[c.id] ?? c.position })),
+    components: project.components.map((c) =>
+      placed.has(c.id) ? c : { ...c, position: positions[c.id] ?? c.position },
+    ),
     evidence: [...project.evidence, ...evidence],
     suggestions: [...project.suggestions, ...suggestions],
   };
 }
 
 /** Draft every report of the project with the offline rules, one after the other. */
-export function draftOffline(project: Project): Project {
+export function draftOffline(project: Project, options: DraftOptions = {}): Project {
   return project.reports.reduce(
-    (p, report) => applyDraft(p, [report], offlineDraft(report), 'rules'),
+    (p, report) => applyDraft(p, [report], offlineDraft(report), 'rules', options),
     project,
   );
+}
+
+/** "Replace the analysis": the same analysis and reports, with every item and link removed. */
+export function clearedForDraft(project: Project): Project {
+  return {
+    ...createEmptyProject(project.name),
+    id: project.id,
+    system: project.system,
+    reports: project.reports,
+    highlights: project.highlights,
+  };
 }
 
 /** Report wording to question → check-page suggestions that "Add to CAST" turns into questions. */

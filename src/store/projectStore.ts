@@ -16,7 +16,8 @@ import {
   unlinkPassage,
 } from '../model/engineerDecisions';
 import type { NewFromSentence } from '../model/engineerDecisions';
-import { setHighlights } from '../model/highlights';
+import { addMarks, eraseHighlights, setHighlights } from '../model/highlights';
+import type { MarkPiece } from '../model/highlights';
 import { addComment, deleteComment, setCommentResolved } from '../model/comments';
 import {
   applySuggestion,
@@ -59,6 +60,8 @@ interface ProjectState {
   history: History;
   newProject: (name: string) => void;
   openProject: (project: Project) => void;
+  /** Drafting again: the drafted analysis replaces the open one, as one undo step. */
+  redraft: (drafted: Project) => void;
   closeProject: () => void;
   renameProject: (name: string) => void;
   updateSystem: (patch: Partial<SystemInfo>) => void;
@@ -102,6 +105,10 @@ interface ProjectState {
   ) => string;
   /** The highlighter pen on report sentences (null = eraser). One undo step. */
   highlight: (reportId: string, passageIds: string[], level: HighlightLevel | null) => void;
+  /** The marker: colours exactly these words. One undo step. */
+  mark: (reportId: string, pieces: MarkPiece[], level: HighlightLevel) => void;
+  /** The eraser: every colour on these sentences, or only the markers under these pieces. */
+  erase: (reportId: string, passageIds: string[], pieces?: MarkPiece[]) => void;
   /** Adds imported reports to the open analysis. */
   addReports: (reports: Report[]) => void;
   addComment: (itemId: string, author: string, text: string) => void;
@@ -150,6 +157,7 @@ export const useProjectStore = create<ProjectState>()(
         newProject: (name) => replace(createEmptyProject(name)),
         openProject: (project) => replace(fixLinkCodes(storeEmbeddedPdfs(project))),
         closeProject: () => replace(null),
+        redraft: (drafted) => change(() => drafted),
         renameProject: (name) => change((p) => ({ ...p, name }), 'rename'),
         updateSystem: (patch) =>
           change((p) => updateSystem(p, patch), `system:${Object.keys(patch).join(',')}`),
@@ -237,6 +245,9 @@ export const useProjectStore = create<ProjectState>()(
           commit(result.project);
           return result.itemId;
         },
+        mark: (reportId, pieces, level) => change((p) => addMarks(p, reportId, pieces, level)),
+        erase: (reportId, passageIds, pieces) =>
+          change((p) => eraseHighlights(p, reportId, passageIds, pieces)),
         highlight: (reportId, passageIds, level) =>
           change((p) => setHighlights(p, reportId, passageIds, level)),
         addReports: (reports) => change((p) => ({ ...p, reports: [...p.reports, ...reports] })),

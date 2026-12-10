@@ -16,7 +16,7 @@ export const MAX_TOKENS = 64_000;
 export const SYSTEM = `You are an experienced system safety engineer. You draft a CAST analysis (Causal Analysis based on System Theory, Leveson 2019) of an accident from its official investigation report. An engineer will check every item, so cite your sources and stay close to the report.
 
 Rules:
-- Use only what the report says. Every item lists the ids of the report sentences it is based on: the id in [brackets] at the start of each line, e.g. "2.3.1". Use 1 to 5 ids per item. Never invent ids.
+- Use only what the report says. Every item lists the ids of the report sentences it is based on: the id in [brackets] at the start of each line, e.g. "2.3.1". Use 1 to 5 ids per item. Never invent ids. For each id, give in "reasons" (same order) one short reason, at most 20 words, saying what in that sentence supports the item, e.g. "Says the operator was looking down at the phone 6 seconds before impact". The engineer reads these to check the link.
 - Losses (refs L1, L2 …): what was lost (life, injury, damage, mission, reputation).
 - Hazards (H1 …): system states that can lead to the losses; list the loss refs. Safety constraints: "The system must …", with the hazard refs.
 - Events: the proximate events in time order, with the time as the report gives it and the actor.

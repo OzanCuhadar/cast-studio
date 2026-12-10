@@ -1,7 +1,7 @@
 /**
  * A first CAST analysis drafted from an accident report, by our offline rules or by Claude.
  * Items refer to each other by short refs ("L1", "H2", "F3") and boxes by name; every item
- * lists the report sentences (passage ids such as "2.3.1") it is based on.
+ * lists the report sentences (passage ids such as "2.3.1") it is based on, and why each one.
  * `applyDraft` turns a draft into project items, evidence links and suggestions.
  *
  * All fields are required (empty strings and lists are fine) so the same schema works for
@@ -18,6 +18,12 @@ import {
 const passageIds = z
   .array(z.string())
   .describe('Ids of the report sentences this is based on, e.g. "2.3.1"');
+/** Why each sentence supports the item: shown to the engineer on every link. */
+const reasons = z
+  .array(z.string())
+  .describe(
+    'One short reason per id in passageIds, same order: what in that sentence supports the item',
+  );
 
 export const DraftSchema = z.object({
   system: z.object({
@@ -25,13 +31,21 @@ export const DraftSchema = z.object({
     description: z.string(),
     boundary: z.string(),
   }),
-  losses: z.array(z.object({ ref: z.string(), text: z.string(), passageIds })),
+  losses: z.array(z.object({ ref: z.string(), text: z.string(), passageIds, reasons })),
   hazards: z.array(
-    z.object({ ref: z.string(), text: z.string(), lossRefs: z.array(z.string()), passageIds }),
+    z.object({
+      ref: z.string(),
+      text: z.string(),
+      lossRefs: z.array(z.string()),
+      passageIds,
+      reasons,
+    }),
   ),
-  constraints: z.array(z.object({ text: z.string(), hazardRefs: z.array(z.string()), passageIds })),
+  constraints: z.array(
+    z.object({ text: z.string(), hazardRefs: z.array(z.string()), passageIds, reasons }),
+  ),
   events: z.array(
-    z.object({ time: z.string(), actor: z.string(), description: z.string(), passageIds }),
+    z.object({ time: z.string(), actor: z.string(), description: z.string(), passageIds, reasons }),
   ),
   components: z.array(
     z.object({
@@ -39,6 +53,7 @@ export const DraftSchema = z.object({
       kind: ComponentKindSchema,
       responsibilities: z.string(),
       passageIds,
+      reasons,
     }),
   ),
   links: z.array(
@@ -51,6 +66,7 @@ export const DraftSchema = z.object({
       status: LinkStatusSchema,
       statusNote: z.string(),
       passageIds,
+      reasons,
     }),
   ),
   findings: z.array(
@@ -66,6 +82,7 @@ export const DraftSchema = z.object({
         .array(z.string())
         .describe('Refs of the arrows (A1 …) this finding explains, e.g. why they did not work'),
       passageIds,
+      reasons,
     }),
   ),
   systemicFactors: z.array(
@@ -75,6 +92,7 @@ export const DraftSchema = z.object({
       text: z.string(),
       findingRefs: z.array(z.string()),
       passageIds,
+      reasons,
     }),
   ),
   recommendations: z.array(
@@ -85,6 +103,7 @@ export const DraftSchema = z.object({
         .array(z.string())
         .describe('Refs of the findings and systemic factors it fixes'),
       passageIds,
+      reasons,
     }),
   ),
   /** Report sentences with blame, hindsight or single-cause wording, as CAST questions. */

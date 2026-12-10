@@ -197,10 +197,19 @@ export const RecommendationSchema = z.object({
  */
 export const HighlightLevelSchema = z.enum(['high', 'medium', 'low']);
 
+/**
+ * A colour on a report sentence. Without start/end it colours the whole sentence (the
+ * sentence pen); with them, only those letters (the marker). start/end count letters and
+ * digits only, so they survive the spacing differences between the PDF and the stored text.
+ */
 export const HighlightSchema = z.object({
   reportId: id,
   passageId: z.string(),
   level: HighlightLevelSchema,
+  start: z.number().int().nonnegative().optional(),
+  end: z.number().int().nonnegative().optional(),
+  /** The marked words, as shown. */
+  quote: z.string().optional(),
 });
 
 export const CommentSchema = z.object({

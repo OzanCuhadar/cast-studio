@@ -137,3 +137,36 @@
 .pdf-hl[data-tone][data-focus] {
   box-shadow: 0 0 0 2px var(--color-focus);
 }
+
+/* The marker: exactly the marked words, inside their sentence (text layer and text view). */
+mark.pdf-mark {
+  color: inherit;
+  background: transparent;
+  border-radius: 2px;
+}
+.textLayer mark.pdf-mark {
+  color: transparent;
+}
+mark.pdf-mark[data-level='high'] {
+  background: rgb(244 63 94 / 0.42);
+}
+mark.pdf-mark[data-level='medium'] {
+  background: rgb(245 165 36 / 0.48);
+}
+mark.pdf-mark[data-level='low'] {
+  background: rgb(120 140 170 / 0.36);
+}
+mark.pdf-mark[data-underline] {
+  background: transparent;
+  text-decoration: underline 2.5px;
+  text-underline-offset: 2px;
+}
+mark.pdf-mark[data-underline][data-level='high'] {
+  text-decoration-color: rgb(244 63 94);
+}
+mark.pdf-mark[data-underline][data-level='medium'] {
+  text-decoration-color: rgb(245 165 36);
+}
+mark.pdf-mark[data-underline][data-level='low'] {
+  text-decoration-color: rgb(120 140 170);
+}

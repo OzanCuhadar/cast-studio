@@ -315,6 +315,7 @@ function structure(boxes: Box[]): Draft['links'] {
       status: 'worked',
       statusNote: '',
       passageIds: [],
+      reasons: [],
     });
   const orgs = boxes.filter((b) => b.kind === 'organization');
   const regulators = orgs.filter((b) => b.role === 'regulator');
@@ -418,6 +419,7 @@ function events(report: Report, boxes: Box[]): Draft['events'] {
       actor: firstNamed(boxes, p.text)?.name ?? '',
       description: clip(p.text),
       passageIds: [p.id],
+      reasons: [`Gives the time: ${time}`],
     });
   }
   return out;
@@ -470,6 +472,7 @@ function findings(report: Report, boxes: Box[]): Draft['findings'] {
       hazardRefs: [],
       arrowRefs: [],
       passageIds: [p.id],
+      reasons: ["One of the report's own findings"],
     });
   }
   return out;
@@ -555,6 +558,7 @@ function systemicFactors(
         .filter((f) => [...topic(f.text)].filter((x) => w.has(x)).length >= 2)
         .map((f) => f.ref),
       passageIds: [passageId],
+      reasons: ["Named in the report's probable cause"],
     });
   };
   for (const p of under(report, /^probable cause$/i)) {
@@ -589,7 +593,13 @@ function recommendations(report: Report): Draft['recommendations'] {
     }
     if (!owner || !/\(\w{1,3}-\d{2}-\d{1,3}\)$/.test(p.text) || seen.has(p.text)) continue;
     seen.add(p.text);
-    out.push({ text: p.text, owner, addressesRefs: [], passageIds: [p.id] });
+    out.push({
+      text: p.text,
+      owner,
+      addressesRefs: [],
+      passageIds: [p.id],
+      reasons: [`The report's own recommendation to ${owner}`],
+    });
   }
   return out;
 }
@@ -639,13 +649,21 @@ export function critiqueOf(report: Report): Draft['critique'] {
 function losses(report: Report): Draft['losses'] {
   const out: Draft['losses'] = [];
   const life = report.passages.find((p) => /\b(?:died|killed|fatal(?:ly)?|death)\b/i.test(p.text));
-  if (life) out.push({ ref: 'L1', text: 'Loss of human life or injury', passageIds: [life.id] });
+  if (life) {
+    out.push({
+      ref: 'L1',
+      text: 'Loss of human life or injury',
+      passageIds: [life.id],
+      reasons: ['Says someone died or was injured'],
+    });
+  }
   const damage = report.passages.find((p) => /\b(?:damaged?|destroyed)\b/i.test(p.text));
   if (damage) {
     out.push({
       ref: `L${out.length + 1}`,
       text: 'Damage to vehicles, equipment or property',
       passageIds: [damage.id],
+      reasons: ['Says something was damaged or destroyed'],
     });
   }
   return out;
@@ -670,6 +688,11 @@ export function offlineDraft(report: Report): Draft {
     kind: b.kind,
     responsibilities: '',
     passageIds: b.passageIds,
+    reasons: b.passageIds.map((_, i) =>
+      b.addressee && i === 0
+        ? 'The report addresses its recommendations to it'
+        : `Mentions ${b.name.replace(/\s*\([A-Z]+\)$/, '')}`,
+    ),
   }));
   draft.links = structure(boxes);
   draft.losses = losses(report);
@@ -685,6 +708,7 @@ export function offlineDraft(report: Report): Draft {
         text: `The ${what} does not keep a safe distance from people or objects`,
         lossRefs: draft.losses.map((l) => l.ref),
         passageIds: [],
+        reasons: [],
       },
     ];
     draft.constraints = [
@@ -692,6 +716,7 @@ export function offlineDraft(report: Report): Draft {
         text: `The ${what} must keep a safe distance from people and objects, or stop in time`,
         hazardRefs: ['H1'],
         passageIds: [],
+        reasons: [],
       },
     ];
     for (const f of draft.findings) if (f.category !== 'context') f.hazardRefs = ['H1'];

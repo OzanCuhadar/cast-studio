@@ -96,8 +96,16 @@ npm run dev      # opens on http://localhost:5173
   in Step 2 and it becomes the target: "✓ Link to C-1" in one click. A green line marks
   sentences the analysis uses; chips show the links (**AI** = linked by the draft; linking it
   yourself confirms it), × unlinks.
-- **Highlighter pen**: choose Important, Medium or Not important (or the eraser), then click or
-  drag over sentences to colour them, like on paper. The colours are saved with the analysis.
+- **Highlighter** (one bar above the report): **Sentence** takes whole sentences with a
+  click or drag; **Marker** colours exactly the words you drag over. Pick Important, Medium or
+  Not important (or None, or the Eraser). Whatever you highlight is picked right away, so you
+  can **Link to…** a box or make a new item; a marker link keeps the marked words. The colours
+  are saved with the analysis.
+- **Why each AI link**: every sentence the draft links says why it supports the item (in the
+  sentence "i", the check page's "Why?", the link chips and "Related sentences"). The rules
+  draft says which rule picked it.
+- **Draft again…** (check page): add only what's new (your work stays, removed links stay
+  removed) or replace the analysis; nothing is copied twice.
 - **Scanned PDFs** (photos of paper pages) have no text inside, so there are no sentences to
   link. Reading them would need OCR (text recognition), which is not built yet.
 - **Check against report**: the drafted analysis on the left, the report on the right, with

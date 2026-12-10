@@ -24,7 +24,10 @@ export function DraftChooser({
   onSkip,
   skipLabel = 'Just import',
   offline = true,
+  merge = false,
 }: {
+  /** Drafting again: keep what is there, add only what is new. */
+  merge?: boolean;
   /** The analysis with the imported report(s). */
   project: Project;
   /** Offer the free offline draft. False when the engineer chose to analyze with AI. */
@@ -50,7 +53,7 @@ export function DraftChooser({
       // The Anthropic SDK is loaded only now, not with the app.
       const { apiDraft } = await import('../../ai/apiDraft');
       const draft = await apiDraft(project.reports, key, setRunning, abort.current.signal);
-      onDone(applyDraft(project, project.reports, draft, 'ai'));
+      onDone(applyDraft(project, project.reports, draft, 'ai', { merge }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The AI draft did not work.');
       setRunning(null);
@@ -93,7 +96,7 @@ export function DraftChooser({
         {offline && (
           <button
             type="button"
-            onClick={() => onDone(draftOffline(project))}
+            onClick={() => onDone(draftOffline(project, { merge }))}
             className="rounded-xl border border-line p-3 text-left transition hover:border-ink"
           >
             <span className="flex items-center gap-1.5 text-sm font-semibold">
@@ -146,7 +149,7 @@ export function DraftChooser({
         </button>
       </div>
 
-      {open === 'chat' && <ChatDraftPanel project={project} onDone={onDone} />}
+      {open === 'chat' && <ChatDraftPanel project={project} onDone={onDone} merge={merge} />}
 
       {open === 'api' && (
         <div className="space-y-2 rounded-xl border border-line bg-mist/50 p-3">

@@ -1,8 +1,9 @@
 /**
  * The imported report as the real PDF: every page drawn by pdf.js, with whole sentences
  * highlighted in their colour (e.g. green = important) and the focused sentence outlined.
- * Clicking a sentence picks it; selecting text picks the sentences it touches. Sentences that CAST items use get an "i": it shows which
- * boxes, arrows, findings … they are about. Reports without a stored PDF are shown as text.
+ * Clicking a sentence picks it; selecting text picks the sentences it touches (and the exact
+ * letters, for the marker). Marked words are drawn inside their sentence. Sentences that CAST
+ * items use get an "i": it shows which boxes, arrows, findings … they are about. Reports without a stored PDF are shown as text.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode, RefObject } from 'react';
@@ -12,7 +13,9 @@ import type { AnchorRange } from '../../import/pdfAnchors';
 import { loadReportPdf } from '../../import/pdfDocument';
 import type { LoadedPdf } from '../../import/pdfDocument';
 import { loadPdfJs } from '../../import/readFile';
+import { applyMarks, markPiecesInSelection, splitByMarks } from '../../import/markRanges';
 import { passagesInSelection, selectionQuote } from '../../import/selection';
+import type { Mark, MarkPiece } from '../../model/highlights';
 import { sectionOf } from '../../import/splitPassages';
 import type { Report } from '../../model/schema';
 import { TONE_CLASS, UNDERLINE_CLASS } from './documentTones';
@@ -25,6 +28,10 @@ export interface DocumentProps {
   tones: Map<string, Tone>;
   /** A line under sentences: used by the analysis, or the pen colour (check page). */
   underlines?: Map<string, Underline>;
+  /** Marked words per sentence (the marker). */
+  marks?: Map<string, Mark[]>;
+  /** Draw the marks as a coloured line instead of a background (check page). */
+  marksAsLine?: boolean;
   focusId?: string | null;
   onPick?: (passageId: string) => void;
   /** Text selected across sentences: the sentences it touches, and the selected words. */
@@ -39,7 +46,12 @@ export interface TextSelection {
   passageIds: string[];
   /** The selected words, when they are only part of the sentences. */
   quote?: string;
+  /** The selected letters in each sentence (for the marker). */
+  pieces?: MarkPiece[];
 }
+
+/** When text was last selected: the click that ends a drag must not pick a sentence too. */
+let selectedAt = 0;
 
 /** The PDF if one is stored for the report, otherwise the text. */
 export function ReportDocument(props: DocumentProps) {
@@ -76,7 +88,7 @@ export function ReportDocument(props: DocumentProps) {
 /** Picks the sentence under a click, unless the engineer is selecting text. */
 function pickHandler(onPick?: (id: string) => void) {
   return (e: MouseEvent) => {
-    if (!onPick || window.getSelection()?.toString()) return;
+    if (!onPick || window.getSelection()?.toString() || Date.now() - selectedAt < 400) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-passage]');
     if (el?.dataset.passage) onPick(el.dataset.passage);
   };
@@ -87,10 +99,16 @@ function selectHandler(report: Report, onSelect?: (s: TextSelection) => void) {
   return (e: MouseEvent) => {
     const selection = window.getSelection();
     if (!onSelect || !selection) return;
-    const passageIds = passagesInSelection(e.currentTarget as HTMLElement, selection);
+    const root = e.currentTarget as HTMLElement;
+    const passageIds = passagesInSelection(root, selection);
     if (passageIds.length === 0) return;
     const texts = passageIds.map((id) => report.passages.find((p) => p.id === id)?.text ?? '');
-    onSelect({ passageIds, quote: selectionQuote(selection.toString(), texts) });
+    const pieces =
+      selection.rangeCount > 0
+        ? markPiecesInSelection(root, selection.getRangeAt(0), passageIds)
+        : [];
+    selectedAt = Date.now();
+    onSelect({ passageIds, quote: selectionQuote(selection.toString(), texts), pieces });
   };
 }
 
@@ -98,6 +116,8 @@ function PdfPages({
   report,
   tones,
   underlines,
+  marks,
+  marksAsLine,
   focusId,
   onPick,
   onSelect,
@@ -112,7 +132,7 @@ function PdfPages({
     [loaded, report.passages],
   );
   // Pages read the latest colours from here when they finish drawing.
-  const paint = useRef({ tones, underlines, focusId, glowIds });
+  const paint = useRef({ tones, underlines, focusId, glowIds, marks, marksAsLine });
 
   useEffect(() => {
     const el = root.current;
@@ -128,9 +148,12 @@ function PdfPages({
 
   // Colour the sentences again whenever the colours or the focus change.
   useEffect(() => {
-    paint.current = { tones, underlines, focusId, glowIds };
+    paint.current = { tones, underlines, focusId, glowIds, marks, marksAsLine };
     if (root.current) applyTones(root.current, tones, underlines, focusId, glowIds);
-  }, [tones, underlines, focusId, glowIds]);
+  }, [tones, underlines, focusId, glowIds, marks, marksAsLine]);
+  useEffect(() => {
+    if (root.current) applyMarks(root.current, marks ?? new Map(), marksAsLine);
+  }, [marks, marksAsLine]);
 
   // Scroll to the focused sentence (its page first, if that page is not drawn yet).
   useEffect(() => {
@@ -162,8 +185,9 @@ function PdfPages({
             scale={width / p.width}
             anchors={anchors.get(i + 1)}
             onDrawn={(pageEl) => {
-              const { tones: t, underlines: u, focusId: id, glowIds: glow } = paint.current;
+              const { tones: t, underlines: u, focusId: id, glowIds: glow, ...m } = paint.current;
               applyTones(pageEl, t, u, id, glow);
+              applyMarks(pageEl, m.marks ?? new Map(), m.marksAsLine);
               const mark = id && pageEl.querySelector(`[data-passage="${CSS.escape(id)}"]`);
               if (mark) mark.scrollIntoView({ block: 'center' });
               root.current?.dispatchEvent(new Event(DRAWN));
@@ -449,6 +473,8 @@ function TextView({
   report,
   tones,
   underlines,
+  marks,
+  marksAsLine,
   focusId,
   onPick,
   onSelect,
@@ -499,7 +525,20 @@ function TextView({
                             : 'hover:bg-ink/5'
                       }`}
                     >
-                      {p.text}
+                      {splitByMarks(p.text, marks?.get(p.id)).map((part, i) =>
+                        part.level ? (
+                          <mark
+                            key={i}
+                            className="pdf-mark"
+                            data-level={part.level}
+                            data-underline={marksAsLine ? '' : undefined}
+                          >
+                            {part.text}
+                          </mark>
+                        ) : (
+                          part.text
+                        ),
+                      )}
                     </span>{' '}
                   </span>
                 );

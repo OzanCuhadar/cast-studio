@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { highlightMap, setHighlights, sharedHighlight } from './highlights';
+import {
+  addMarks,
+  eraseHighlights,
+  highlightMap,
+  markMap,
+  setHighlights,
+  sharedHighlight,
+} from './highlights';
 import { createEmptyProject } from './operations';
 import { ProjectSchema } from './schema';
 
@@ -39,5 +46,53 @@ describe('highlighter pen', () => {
     void highlights;
     const parsed = ProjectSchema.parse(JSON.parse(JSON.stringify(old)));
     expect(parsed.highlights).toEqual([]);
+  });
+});
+
+describe('marker', () => {
+  const piece = (passageId: string, start: number, end: number) => ({ passageId, start, end });
+
+  it('colours only the marked letters and keeps the sentence colour', () => {
+    let p = setHighlights(createEmptyProject('T'), 'r1', ['1.1'], 'low');
+    p = addMarks(p, 'r1', [{ ...piece('1.1', 3, 9), quote: 'the car' }], 'high');
+    expect(highlightMap(p, 'r1').get('1.1')).toBe('low');
+    expect(markMap(p, 'r1').get('1.1')).toEqual([{ start: 3, end: 9, level: 'high' }]);
+    expect(p.highlights.find((h) => h.start === 3)?.quote).toBe('the car');
+  });
+
+  it('replaces marks it overlaps, keeps the others', () => {
+    let p = addMarks(
+      createEmptyProject('T'),
+      'r1',
+      [piece('1.1', 0, 5), piece('1.1', 20, 30)],
+      'low',
+    );
+    p = addMarks(p, 'r1', [piece('1.1', 3, 8)], 'high');
+    expect(markMap(p, 'r1').get('1.1')).toEqual([
+      { start: 20, end: 30, level: 'low' },
+      { start: 3, end: 8, level: 'high' },
+    ]);
+  });
+
+  it('ignores empty pieces', () => {
+    const p = addMarks(createEmptyProject('T'), 'r1', [piece('1.1', 4, 4)], 'high');
+    expect(p.highlights).toEqual([]);
+  });
+
+  it('erases the marks a drag touches, or everything on a clicked sentence', () => {
+    let p = setHighlights(createEmptyProject('T'), 'r1', ['1.1'], 'medium');
+    p = addMarks(p, 'r1', [piece('1.1', 0, 5), piece('1.1', 10, 15), piece('1.2', 0, 5)], 'high');
+    const dragged = eraseHighlights(p, 'r1', ['1.1'], [piece('1.1', 12, 13)]);
+    expect(markMap(dragged, 'r1').get('1.1')).toEqual([{ start: 0, end: 5, level: 'high' }]);
+    expect(highlightMap(dragged, 'r1').get('1.1')).toBe('medium');
+    const clicked = eraseHighlights(p, 'r1', ['1.1']);
+    expect(markMap(clicked, 'r1').has('1.1')).toBe(false);
+    expect(highlightMap(clicked, 'r1').has('1.1')).toBe(false);
+    expect(markMap(clicked, 'r1').get('1.2')).toHaveLength(1);
+  });
+
+  it('opens saved marks', () => {
+    const p = addMarks(createEmptyProject('T'), 'r1', [piece('1.1', 1, 4)], 'low');
+    expect(ProjectSchema.parse(JSON.parse(JSON.stringify(p))).highlights).toEqual(p.highlights);
   });
 });
