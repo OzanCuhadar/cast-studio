@@ -30,6 +30,42 @@ describe('anchorPassages', () => {
       [{ id: '1.1', text: 'The road was dry and well lit by street lighting.' }],
     );
     expect(anchors.get(1)?.get(0)).toEqual([{ from: 0, to: 39, passageId: '1.1' }]);
+    expect(anchors.get(1)?.get(1)).toBeUndefined();
+    expect(anchors.get(1)?.get(2)).toEqual([{ from: 0, to: 9, passageId: '1.1' }]);
+  });
+
+  it('skips a page break with its footer, header and page number inside a sentence', () => {
+    const anchors = anchorPassages(
+      [
+        ['The operator was looking down toward the', 'NTSB Highway Accident Report', '29'],
+        ['NTSB Highway Accident Report', 'center console for most of the trip.', 'Next one.'],
+      ],
+      [
+        {
+          id: '1.1',
+          text: 'The operator was looking down toward the center console for most of the trip.',
+        },
+        { id: '1.2', text: 'Next one.' },
+      ],
+    );
+    expect(anchors.get(1)?.get(0)).toEqual([{ from: 0, to: 40, passageId: '1.1' }]);
+    expect(anchors.get(1)?.get(1)).toBeUndefined();
+    expect(anchors.get(1)?.get(2)).toBeUndefined();
+    expect(anchors.get(2)?.get(0)).toBeUndefined();
+    expect(anchors.get(2)?.get(1)).toEqual([{ from: 0, to: 36, passageId: '1.1' }]);
+    expect(anchors.get(2)?.get(2)).toEqual([{ from: 0, to: 9, passageId: '1.2' }]);
+  });
+
+  it('finds a footnote on its page although it comes after the report text', () => {
+    const anchors = anchorPassages(
+      [['Body one.', '1 A note on page one.'], ['Body two.']],
+      [
+        { id: '1.1', text: 'Body one.', page: 1 },
+        { id: '1.2', text: 'Body two.', page: 2 },
+        { id: 'F.1', text: '1 A note on page one.', page: 1 },
+      ],
+    );
+    expect(anchors.get(1)?.get(1)).toEqual([{ from: 0, to: 21, passageId: 'F.1' }]);
   });
 
   it('skips sentences it cannot find', () => {

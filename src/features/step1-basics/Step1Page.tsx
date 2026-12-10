@@ -344,9 +344,7 @@ function JumpBar() {
         >
           {label}
           {n !== null && (
-            <span className="bg-badge-soft ml-1.5 rounded-full px-1.5 text-[#4a5bc4] dark:text-[#aab6f8]">
-              {n}
-            </span>
+            <span className="bg-badge-soft ml-1.5 rounded-full px-1.5 text-badge-text">{n}</span>
           )}
         </button>
       ))}

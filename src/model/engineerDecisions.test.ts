@@ -52,7 +52,43 @@ describe('linkPassages', () => {
   });
 });
 
+describe('linking over an AI link', () => {
+  it('turns the AI link into the engineer’s own and keeps its note', () => {
+    const { project, hazardId } = base();
+    const withAi: Project = {
+      ...project,
+      evidence: [
+        {
+          id: 'e1',
+          itemId: hazardId,
+          reportId: 'r1',
+          passageId: '2.1',
+          source: 'ai',
+          status: 'accepted',
+          note: 'Drafted by Claude',
+        },
+      ],
+    };
+    const next = linkPassages(withAi, hazardId, 'r1', ['2.1'], 'no braking');
+    expect(next.evidence).toHaveLength(1);
+    expect(next.evidence[0]).toMatchObject({
+      source: 'manual',
+      note: 'Drafted by Claude',
+      quote: 'no braking',
+    });
+  });
+});
+
 describe('new items from sentences', () => {
+  it('keeps every letter of a box name (whitespace is squashed, nothing else)', () => {
+    const result = createItemFromPassage(createEmptyProject('T'), 'components', {
+      reportId: 'r1',
+      passageId: '1.1',
+      text: 'Radar  sensors',
+    });
+    expect(result!.project.components[0]!.name).toBe('Radar sensors');
+  });
+
   it('creates a box next to the existing boxes, named after the selected words', () => {
     let project = createEmptyProject('Test');
     project = addItem(project, 'components', {

@@ -8,17 +8,17 @@
     {
       "ref": "L1",
       "text": "A pedestrian was fatally injured.",
-      "passageIds": ["0.87", "1.3.1"]
+      "passageIds": ["0.88", "1.3.1"]
     },
     {
       "ref": "L2",
       "text": "The test vehicle was damaged.",
-      "passageIds": ["1.4.1.10", "1.4.1.11"]
+      "passageIds": ["1.4.1.9", "1.4.1.10"]
     },
     {
       "ref": "L3",
       "text": "The ADS test program stopped: testing was halted, Arizona testing privileges were suspended and Tempe operations ended.",
-      "passageIds": ["1.9.1", "1.9.3", "1.8.2.21"]
+      "passageIds": ["1.9.1", "1.9.3", "1.8.2.20"]
     }
   ],
   "hazards": [
@@ -26,7 +26,7 @@
       "ref": "H1",
       "text": "The test vehicle in autonomous mode is on a collision path with a road user, and no braking or avoidance comes in time.",
       "lossRefs": ["L1", "L2", "L3"],
-      "passageIds": ["1.1.9", "1.5.6.32", "2.2.2.5"]
+      "passageIds": ["1.1.10", "1.1.11", "1.5.6.39", "2.2.2.9"]
     },
     {
       "ref": "H2",
@@ -38,19 +38,19 @@
       "ref": "H3",
       "text": "The vehicle operator is not monitoring the driving environment while the ADS controls the vehicle.",
       "lossRefs": ["L1", "L2", "L3"],
-      "passageIds": ["1.5.6.55", "2.2.2.5", "2.2.2.35"]
+      "passageIds": ["1.5.6.64", "1.5.6.65", "2.2.2.9", "2.2.2.42"]
     },
     {
       "ref": "H4",
       "text": "A pedestrian is in the travel lanes outside a crosswalk at night, in front of an approaching vehicle.",
       "lossRefs": ["L1"],
-      "passageIds": ["1.1.5", "1.1.6", "2.1.2.8"]
+      "passageIds": ["1.1.6", "1.1.7", "2.1.2.8", "2.1.2.9"]
     },
     {
       "ref": "H5",
       "text": "ADS testing takes place on public roads without any external review of the developer's risk controls.",
       "lossRefs": ["L1", "L3"],
-      "passageIds": ["1.10.2.7", "2.3.4.47", "2.3.2.43"]
+      "passageIds": ["1.10.2.8", "2.3.4.41", "2.3.2.38"]
     }
   ],
   "constraints": [
@@ -67,27 +67,27 @@
     {
       "text": "The system must keep independent safety redundancies, such as FCW/AEB and a second operator, active during ADS testing.",
       "hazardRefs": ["H1", "H2"],
-      "passageIds": ["2.2.1.36", "2.2.1.47", "2.2.2.48"]
+      "passageIds": ["2.2.1.36", "2.2.1.48", "2.2.2.50"]
     },
     {
       "text": "The system must keep the vehicle operator engaged in monitoring and must detect and correct operator disengagement in real time.",
       "hazardRefs": ["H3"],
-      "passageIds": ["2.2.2.36", "2.2.2.40", "2.2.2.64"]
+      "passageIds": ["2.2.2.43", "2.2.2.47", "2.2.2.66"]
     },
     {
       "text": "The system must assess and manage the safety risk of public-road testing through a formal safety plan and a safety management system with qualified safety staff.",
       "hazardRefs": ["H2", "H3"],
-      "passageIds": ["2.2.3.2", "2.2.3.5", "2.2.3.33"]
+      "passageIds": ["2.2.3.2", "2.2.3.5", "2.2.3.36"]
     },
     {
       "text": "The system must require regulators to review and approve a developer's risk management plan before public-road ADS testing is permitted.",
       "hazardRefs": ["H5"],
-      "passageIds": ["2.3.2.46", "2.3.4.54", "2.3.4.75"]
+      "passageIds": ["2.3.2.41", "2.3.4.48", "2.3.4.71"]
     },
     {
       "text": "The system must discourage pedestrian crossings at road locations without a crosswalk.",
       "hazardRefs": ["H4"],
-      "passageIds": ["1.2.2.2", "1.2.2.16", "1.2.2.17"]
+      "passageIds": ["1.2.2.2", "1.2.2.15", "1.2.2.16"]
     }
   ],
   "events": [
@@ -101,103 +101,120 @@
       "time": "March 1, 2018",
       "actor": "State of Arizona (Governor and ADOT)",
       "description": "Executive Order 2018-04 set no safety-focused requirements for ADS testing with a person inside the vehicle.",
-      "passageIds": ["1.10.2.6", "1.10.2.7"]
+      "passageIds": ["1.10.2.6", "1.10.2.7", "1.10.2.8"]
     },
     {
       "time": "About 9:16 p.m. (about 15 min before the drive)",
       "actor": "Vehicle operator",
       "description": "The operator placed a cell phone in the bottom of the center console, and a TV show began streaming on the operator's account.",
-      "passageIds": ["1.5.6.53", "1.7.2.34"]
+      "passageIds": ["1.5.6.62", "4.212", "1.7.2.30"]
     },
     {
       "time": "About 23.5 min before the crash",
       "actor": "Vehicle operator",
       "description": "On the first loop, on the same section of N. Mill Avenue, the operator looked down toward the console for 26.5 seconds without a break.",
-      "passageIds": ["1.5.6.55", "1.5.6.56"]
+      "passageIds": ["1.5.6.64", "1.5.6.65", "1.5.6.66"]
     },
     {
       "time": "19 min 25 s before the crash",
       "actor": "Automated driving system (ADS)",
       "description": "The ADS disengaged with an alert. The operator took manual control, tagged the event, and re-engaged the ADS 13 s later.",
-      "passageIds": ["1.5.7.17", "1.5.7.18", "1.5.7.20"]
+      "passageIds": ["1.5.7.11", "1.5.7.12", "1.5.7.14"]
     },
     {
       "time": "5.6 s before impact",
       "actor": "Pedestrian",
       "description": "The pedestrian was crossing N. Mill Avenue midblock, pushing a bicycle, about 10 ft east of the median curb and 350 ft ahead of the SUV.",
-      "passageIds": ["1.1.5", "1.1.6", "1.7.3.16"]
+      "passageIds": ["1.1.6", "1.1.7", "1.7.3.11"]
     },
     {
       "time": "5.6 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "Radar first detected the pedestrian. The ADS classified her as a vehicle that was not on the SUV's path.",
-      "passageIds": ["1.1.7", "1.5.6.13", "1.5.6.28"]
+      "passageIds": ["1.1.8", "1.5.6.12", "1.5.6.35"]
     },
     {
       "time": "6 s to 1 s before impact",
       "actor": "Vehicle operator",
       "description": "The operator looked down toward the center console for about 5 seconds.",
-      "passageIds": ["1.1.12", "1.5.6.59"]
+      "passageIds": ["1.1.16", "1.5.6.69"]
     },
     {
       "time": "5.2 s to 2.5 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "The classification switched between vehicle, other and bicycle. Each switch dropped the tracking history, so the predicted path was static or in the left lane.",
-      "passageIds": ["1.1.8", "1.5.6.30", "1.5.6.31"]
+      "passageIds": ["1.1.9", "1.5.6.37", "1.5.6.38"]
     },
     {
       "time": "3.6 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "The ADS planned a gradual slowdown for the right turn at Curry Road.",
-      "passageIds": ["1.1.14", "1.5.6.27"]
+      "passageIds": ["4.166", "1.5.6.34"]
     },
     {
       "time": "1.5 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "The ADS detected an unknown object partly in the lane and planned a path around it to the right.",
-      "passageIds": ["1.5.6.21", "1.5.6.22"]
+      "passageIds": ["1.5.6.20", "1.5.6.21", "1.5.6.22", "1.5.6.23", "1.5.6.24"]
     },
     {
       "time": "1.2 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "The ADS reclassified the object as a bicycle on its path and recognized an emergency. It started 1 s of action suppression without alerting the operator.",
-      "passageIds": ["1.5.6.23", "1.5.6.32", "1.5.5.35"]
+      "passageIds": [
+        "1.5.6.25",
+        "1.5.6.26",
+        "1.5.6.27",
+        "1.5.6.28",
+        "1.5.6.29",
+        "1.5.6.30",
+        "1.5.6.39",
+        "1.5.5.35"
+      ]
     },
     {
       "time": "About 1 s before impact",
       "actor": "Vehicle operator",
       "description": "The operator looked back at the road.",
-      "passageIds": ["1.5.6.60", "1.1.12"]
+      "passageIds": ["1.5.6.70", "1.1.16"]
     },
     {
       "time": "0.2 s before impact",
       "actor": "Automated driving system (ADS)",
       "description": "Action suppression ended. The ADS sounded an auditory alert and started a gradual slowdown instead of emergency braking.",
-      "passageIds": ["1.5.6.23", "1.5.6.36"]
+      "passageIds": [
+        "1.5.6.25",
+        "1.5.6.26",
+        "1.5.6.27",
+        "1.5.6.28",
+        "1.5.6.29",
+        "1.5.6.30",
+        "1.5.6.43"
+      ]
     },
     {
       "time": "0.02 s before impact",
       "actor": "Vehicle operator",
       "description": "The operator steered left at 39 mph, which disengaged the ADS.",
-      "passageIds": ["1.1.21", "1.5.6.61"]
+      "passageIds": ["1.1.20", "1.5.6.71"]
     },
     {
       "time": "9:58 p.m.",
       "actor": "Test vehicle (Volvo XC90)",
       "description": "The SUV's front end struck the pedestrian at a near-perpendicular angle and carried her 75 ft.",
-      "passageIds": ["1.1.1", "1.1.22", "1.1.24"]
+      "passageIds": ["1.1.1", "1.1.2", "1.1.21", "1.1.23"]
     },
     {
       "time": "0.7 s after impact",
       "actor": "Vehicle operator",
       "description": "The operator applied the brakes.",
-      "passageIds": ["1.5.6.25"]
+      "passageIds": ["1.5.6.32"]
     },
     {
       "time": "10:00 p.m.–10:08 p.m.",
       "actor": "Emergency services",
       "description": "A 911 call was received at 10:00. Police arrived at 10:04 and fire/medical units at 10:08.",
-      "passageIds": ["1.1.27", "1.1.30", "1.1.31"]
+      "passageIds": ["1.1.26", "1.1.29", "1.1.30"]
     },
     {
       "time": "March 19, 2018",
@@ -209,7 +226,7 @@
       "time": "March 26, 2018",
       "actor": "State of Arizona (Governor and ADOT)",
       "description": "The Governor directed ADOT to suspend ATG's ADS testing privileges.",
-      "passageIds": ["1.9.3", "1.10.2.15"]
+      "passageIds": ["1.9.3", "1.10.2.16"]
     }
   ],
   "components": [
@@ -217,73 +234,73 @@
       "name": "NHTSA",
       "kind": "organization",
       "responsibilities": "Sets federal vehicle safety standards and issues automated vehicle policy, including voluntary safety self-assessment guidance.",
-      "passageIds": ["1.10.1.1", "1.10.1.9", "2.3.2.12"]
+      "passageIds": ["1.10.1.1", "1.10.1.12", "1.10.1.13", "1.10.1.14", "2.3.2.13"]
     },
     {
       "name": "State of Arizona (Governor and ADOT)",
       "kind": "organization",
       "responsibilities": "Regulates vehicle operation on state roads and sets the conditions for ADS testing through executive orders.",
-      "passageIds": ["1.10.1.1", "1.10.2.2", "1.10.2.6"]
+      "passageIds": ["1.10.1.1", "1.10.2.2", "1.10.2.6", "1.10.2.7"]
     },
     {
       "name": "AAMVA",
       "kind": "organization",
       "responsibilities": "Represents state motor vehicle administrators and publishes model guidelines for AV testing.",
-      "passageIds": ["2.3.4.71", "2.3.4.72", "2.3.4.73"]
+      "passageIds": ["2.3.4.65", "2.3.4.66", "2.3.4.67", "2.3.4.68"]
     },
     {
       "name": "Uber ATG management and engineering",
       "kind": "organization",
       "responsibilities": "Develops the ADS, designs the test program, sets operator policies and staffing, and manages safety risk. The head of operations also served as safety manager.",
-      "passageIds": ["1.8.1.2", "1.8.2.1", "2.2.3.2"]
+      "passageIds": ["1.8.1.2", "1.8.1.3", "1.8.2.1", "1.8.2.2", "2.2.3.2"]
     },
     {
       "name": "ATG operations supervisors",
       "kind": "human",
       "responsibilities": "Supervise vehicle operators in Tempe, spot-check inward-camera video and enforce policies such as the cell phone ban and drug testing.",
-      "passageIds": ["1.8.1.4", "1.8.2.23", "1.8.2.16"]
+      "passageIds": ["1.8.1.6", "1.8.2.22", "1.8.2.14"]
     },
     {
       "name": "Volvo Cars",
       "kind": "organization",
       "responsibilities": "Builds the base vehicle and its ADAS, and enabled ATG to deactivate the ADAS while the ADS is engaged.",
-      "passageIds": ["1.6.3.3", "1.6.3.4"]
+      "passageIds": ["1.6.3.3", "1.6.3.4", "1.6.3.5"]
     },
     {
       "name": "Vehicle operator",
       "kind": "human",
       "responsibilities": "Monitors the road and the ADS, keeps hands and foot ready for takeover, intervenes in emergencies and tags events on the HMI.",
-      "passageIds": ["1.5.1.3", "1.5.4.17"]
+      "passageIds": ["1.5.1.3", "1.5.1.4", "1.5.4.16"]
     },
     {
       "name": "Automated driving system (ADS)",
       "kind": "controller",
       "responsibilities": "Performs all driving tasks on premapped routes, including detecting, classifying and predicting the paths of objects and handling emergencies.",
-      "passageIds": ["1.5.1.2", "1.5.5.9", "1.5.5.33"]
+      "passageIds": ["1.5.1.2", "1.5.5.9", "1.5.5.32", "1.5.5.33"]
     },
     {
       "name": "Volvo ADAS (FCW/AEB)",
       "kind": "controller",
       "responsibilities": "Factory forward collision warning and automatic emergency braking, which can detect pedestrians and bicyclists.",
-      "passageIds": ["1.6.1.2", "1.6.1.8", "1.6.3.2"]
+      "passageIds": ["1.6.1.2", "1.6.1.9", "1.6.1.10", "1.6.3.2"]
     },
     {
       "name": "Test vehicle (Volvo XC90)",
       "kind": "process",
       "responsibilities": "The controlled vehicle: a modified 2017 Volvo XC90 carrying the ADS sensors and computers.",
-      "passageIds": ["1.4.1.3", "1.4.1.8", "1.4.1.21"]
+      "passageIds": ["1.4.1.3", "1.4.1.4", "4.183", "1.4.1.20"]
     },
     {
       "name": "Pedestrian",
       "kind": "environment",
       "responsibilities": "A road user crossing N. Mill Avenue. By statute, a pedestrian outside a crosswalk must yield to vehicles.",
-      "passageIds": ["1.1.5", "1.7.4.2"]
+      "passageIds": ["1.1.6", "1.7.4.3"]
     },
     {
       "name": "Road environment",
       "kind": "environment",
       "responsibilities": "N. Mill Avenue at night, with street lighting, a landscaped median and no-crossing signs; the nearest crosswalk was 380 ft away.",
-      "passageIds": ["1.1.32", "1.2.2.3", "1.2.2.11"]
+      "passageIds": ["1.1.31", "1.2.2.3", "1.2.2.10"]
     }
   ],
   "links": [
@@ -295,7 +312,7 @@
       "label": "Automated vehicle policy guidance and voluntary safety self-assessment",
       "status": "inadequate",
       "statusNote": "The guidance was voluntary and gave little detail, and NHTSA did not evaluate the reports.",
-      "passageIds": ["1.10.1.21", "2.3.2.12", "2.3.2.18"]
+      "passageIds": ["1.10.1.17", "2.3.2.13", "2.3.2.14"]
     },
     {
       "ref": "",
@@ -305,7 +322,7 @@
       "label": "Safety self-assessment report",
       "status": "missing",
       "statusNote": "Submission was voluntary. ATG submitted one only in November 2018, after the crash.",
-      "passageIds": ["1.9.2.25", "2.3.2.12"]
+      "passageIds": ["1.9.2.26", "1.9.2.27", "2.3.2.13"]
     },
     {
       "ref": "",
@@ -315,7 +332,7 @@
       "label": "Model state policy and best practices for ADS",
       "status": "inadequate",
       "statusNote": "It gave states no effective tool for assessing developers' testing practices.",
-      "passageIds": ["1.10.1.24", "2.3.2.44", "2.3.4.67"]
+      "passageIds": ["1.10.1.21", "2.3.2.39", "2.3.4.63"]
     },
     {
       "ref": "",
@@ -325,7 +342,7 @@
       "label": "Jurisdictional guidelines for AV testing",
       "status": "inadequate",
       "statusNote": "The guidelines did not recommend requiring, reviewing and approving a developer safety plan.",
-      "passageIds": ["2.3.4.73", "2.3.4.74"]
+      "passageIds": ["2.3.4.67", "2.3.4.68", "2.3.4.69", "2.3.4.70"]
     },
     {
       "ref": "",
@@ -335,7 +352,7 @@
       "label": "Executive orders permitting ADS testing",
       "status": "inadequate",
       "statusNote": "There was no application or safety review for testing with an operator inside the vehicle.",
-      "passageIds": ["1.10.2.7", "2.3.4.47", "3.2.3"]
+      "passageIds": ["1.10.2.8", "2.3.4.41", "3.2.3"]
     },
     {
       "ref": "",
@@ -345,7 +362,7 @@
       "label": "Testing application or compliance statement",
       "status": "missing",
       "statusNote": "Not required for testing with an operator inside, so ATG submitted none.",
-      "passageIds": ["1.10.2.12", "2.3.4.49"]
+      "passageIds": ["1.10.2.12", "2.3.4.43"]
     },
     {
       "ref": "",
@@ -355,7 +372,7 @@
       "label": "Vehicle platform and ADAS integration",
       "status": "inadequate",
       "statusNote": "Radar interference and brake-command priority were solved only after the crash, so the ADAS stayed off.",
-      "passageIds": ["1.6.3.3", "1.6.3.4", "1.9.1.4"]
+      "passageIds": ["1.6.3.3", "1.6.3.4", "1.6.3.5", "1.9.1.4"]
     },
     {
       "ref": "",
@@ -365,7 +382,7 @@
       "label": "Operator policies, disciplinary program and oversight tasks",
       "status": "inadequate",
       "statusNote": "Operators did not individually acknowledge the policies, and drug testing was applied sporadically.",
-      "passageIds": ["2.2.3.10", "2.2.3.13", "2.2.8"]
+      "passageIds": ["2.2.3.10", "2.2.3.14", "2.2.14"]
     },
     {
       "ref": "",
@@ -375,7 +392,7 @@
       "label": "Reports of operator policy infractions",
       "status": "inadequate",
       "statusNote": "Spot-checks were infrequent and undocumented, and usually followed only a reported infraction.",
-      "passageIds": ["1.8.2.24", "1.8.2.30"]
+      "passageIds": ["4.256", "4.264"]
     },
     {
       "ref": "",
@@ -385,7 +402,7 @@
       "label": "Operating procedures, training and single-operator staffing",
       "status": "inadequate",
       "statusNote": "One operator now also did the tagging, and there was no countermeasure for automation complacency.",
-      "passageIds": ["1.5.4.17", "2.2.2.50", "2.2.2.36"]
+      "passageIds": ["1.5.4.16", "2.2.2.52", "2.2.2.43"]
     },
     {
       "ref": "",
@@ -395,7 +412,7 @@
       "label": "Supervision, video spot-checks and discipline",
       "status": "inadequate",
       "statusNote": "None of this operator's videos were reviewed before the crash.",
-      "passageIds": ["1.8.2.33", "1.8.2.35", "2.2.2.39"]
+      "passageIds": ["1.8.2.26", "1.8.2.28", "2.2.2.46"]
     },
     {
       "ref": "",
@@ -405,7 +422,7 @@
       "label": "Inward-facing camera video and self or peer reports",
       "status": "inadequate",
       "statusNote": "Video was recorded but rarely reviewed, and there was no real-time attentiveness monitoring.",
-      "passageIds": ["2.2.2.39", "2.2.2.57", "1.8.2.22"]
+      "passageIds": ["2.2.2.46", "2.2.2.59", "1.8.2.21"]
     },
     {
       "ref": "",
@@ -415,7 +432,7 @@
       "label": "ADS design: classification, path prediction, action suppression and braking limits",
       "status": "inadequate",
       "statusNote": "No goal for midblock crossers, tracking history dropped on reclassification, and no braking for crash mitigation.",
-      "passageIds": ["2.2.1.17", "1.5.5.36", "1.5.5.41"]
+      "passageIds": ["2.2.1.17", "4.207", "1.5.5.41"]
     },
     {
       "ref": "",
@@ -425,7 +442,7 @@
       "label": "Recorded sensor data, video and incident records",
       "status": "worked",
       "statusNote": "ATG regularly reviewed the recorded data for ADS development.",
-      "passageIds": ["1.5.2.33", "1.5.8.5"]
+      "passageIds": ["1.5.2.31", "1.5.8.5"]
     },
     {
       "ref": "",
@@ -435,7 +452,7 @@
       "label": "Configuration that deactivates FCW and AEB in autonomous mode",
       "status": "inadequate",
       "statusNote": "It removed a layer of safety redundancy without replacing its full capability.",
-      "passageIds": ["1.6.1.3", "2.2.1.38", "2.2.1.47"]
+      "passageIds": ["1.6.1.3", "2.2.1.38", "2.2.1.48"]
     },
     {
       "ref": "",
@@ -445,7 +462,7 @@
       "label": "Collision warning and automatic emergency braking",
       "status": "missing",
       "statusNote": "Deactivated. In simulation it avoided the crash in 17 of 20 variations.",
-      "passageIds": ["1.6.1.3", "1.6.2.25", "1.6.2.28"]
+      "passageIds": ["1.6.1.3", "1.6.2.24", "4.229"]
     },
     {
       "ref": "",
@@ -455,7 +472,7 @@
       "label": "Steering, throttle and braking commands",
       "status": "inadequate",
       "statusNote": "Speed was not reduced for the detected object, braking was suppressed for 1 s, and the ADS then started only a gradual slowdown.",
-      "passageIds": ["1.1.9", "1.5.6.33", "1.5.6.36"]
+      "passageIds": ["1.1.10", "1.1.11", "1.5.6.40", "1.5.6.43"]
     },
     {
       "ref": "",
@@ -465,7 +482,7 @@
       "label": "Lidar, radar and camera detections; vehicle dynamics",
       "status": "worked",
       "statusNote": "The sensors detected the pedestrian 5.6 s before impact, with no sensor failures.",
-      "passageIds": ["1.1.7", "1.5.6.9"]
+      "passageIds": ["1.1.8", "1.5.6.9"]
     },
     {
       "ref": "",
@@ -475,7 +492,16 @@
       "label": "Auditory alerts and HMI display",
       "status": "inadequate",
       "statusNote": "No alert during action suppression; the first alert came about 0.2 s before impact.",
-      "passageIds": ["1.5.5.35", "1.5.6.23", "1.5.6.36"]
+      "passageIds": [
+        "1.5.5.35",
+        "1.5.6.25",
+        "1.5.6.26",
+        "1.5.6.27",
+        "1.5.6.28",
+        "1.5.6.29",
+        "1.5.6.30",
+        "1.5.6.43"
+      ]
     },
     {
       "ref": "",
@@ -485,7 +511,7 @@
       "label": "Engage and disengage the ADS; HMI tags",
       "status": "worked",
       "statusNote": "The earlier disengagement was taken over, tagged and re-engaged.",
-      "passageIds": ["1.5.4.3", "1.5.7.19", "1.5.7.20"]
+      "passageIds": ["1.5.4.3", "1.5.7.13", "1.5.7.14"]
     },
     {
       "ref": "",
@@ -495,7 +521,7 @@
       "label": "Manual steering and braking takeover",
       "status": "inadequate",
       "statusNote": "Steering began 0.02 s before impact, and braking came after impact.",
-      "passageIds": ["1.1.21", "1.5.6.25"]
+      "passageIds": ["1.1.20", "1.5.6.32"]
     },
     {
       "ref": "",
@@ -505,7 +531,7 @@
       "label": "Direct view of the road ahead",
       "status": "inadequate",
       "statusNote": "The line of sight was clear throughout, but the operator's gaze was on the center console.",
-      "passageIds": ["1.7.3.17", "1.5.6.59"]
+      "passageIds": ["1.7.3.12", "1.5.6.69"]
     },
     {
       "ref": "",
@@ -515,7 +541,7 @@
       "label": "Pedestrian pushing a bicycle across the lanes midblock",
       "status": "worked",
       "statusNote": "The crossing happened in front of the approaching SUV.",
-      "passageIds": ["1.1.5", "1.1.6", "2.1.2.8"]
+      "passageIds": ["1.1.6", "1.1.7", "2.1.2.8", "2.1.2.9"]
     },
     {
       "ref": "",
@@ -525,7 +551,7 @@
       "label": "Night conditions, a median brick pattern that looked like a path, and no nearby crosswalk",
       "status": "worked",
       "statusNote": "These conditions shaped where and when the pedestrian crossed.",
-      "passageIds": ["1.1.32", "1.2.2.2", "1.2.2.11"]
+      "passageIds": ["1.1.31", "1.2.2.2", "1.2.2.10"]
     }
   ],
   "findings": [
@@ -538,7 +564,7 @@
       "actually": "",
       "hazardRefs": ["H1", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.1.9", "1.5.6.33", "1.5.6.36"]
+      "passageIds": ["1.1.10", "1.1.11", "1.5.6.40", "1.5.6.43"]
     },
     {
       "ref": "F2",
@@ -549,7 +575,7 @@
       "actually": "It was a pedestrian pushing a bicycle across the road into the SUV's lane.",
       "hazardRefs": ["H1", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.5.6.29", "1.5.6.31", "2.2.1.17"]
+      "passageIds": ["1.5.6.36", "1.5.6.38", "2.2.1.17"]
     },
     {
       "ref": "F3",
@@ -560,7 +586,7 @@
       "actually": "",
       "hazardRefs": ["H1", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.5.5.24", "1.5.5.25", "1.5.5.36"]
+      "passageIds": ["1.5.5.22", "1.5.5.23", "1.5.5.24", "4.207"]
     },
     {
       "ref": "F4",
@@ -571,7 +597,7 @@
       "actually": "",
       "hazardRefs": ["H1"],
       "arrowRefs": [],
-      "passageIds": ["1.4.1.21", "1.5.5.37", "1.5.6.9"]
+      "passageIds": ["1.4.1.20", "4.208", "4.209", "4.210", "1.5.6.9"]
     },
     {
       "ref": "F5",
@@ -582,7 +608,7 @@
       "actually": "",
       "hazardRefs": ["H3", "H1"],
       "arrowRefs": [],
-      "passageIds": ["1.5.6.55", "1.5.6.59", "1.5.6.61"]
+      "passageIds": ["1.5.6.64", "1.5.6.65", "1.5.6.69", "1.5.6.71"]
     },
     {
       "ref": "F6",
@@ -593,7 +619,7 @@
       "actually": "The ADS could not classify a midblock pedestrian, gave no alert during suppression, and relied on the operator as the main emergency countermeasure.",
       "hazardRefs": ["H3", "H1"],
       "arrowRefs": [],
-      "passageIds": ["1.7.2.9", "1.5.5.38", "2.2.2.32"]
+      "passageIds": ["1.7.2.5", "1.5.5.37", "1.5.5.38", "2.2.2.38"]
     },
     {
       "ref": "F7",
@@ -604,7 +630,7 @@
       "actually": "",
       "hazardRefs": ["H3"],
       "arrowRefs": [],
-      "passageIds": ["2.2.2.31", "2.2.2.34", "2.2.2.50"]
+      "passageIds": ["2.2.2.37", "2.2.2.40", "2.2.2.41", "2.2.2.52"]
     },
     {
       "ref": "F8",
@@ -615,7 +641,7 @@
       "actually": "",
       "hazardRefs": ["H1", "H2"],
       "arrowRefs": [],
-      "passageIds": ["2.2.1.38", "2.2.1.44", "2.2.1.47"]
+      "passageIds": ["2.2.1.38", "2.2.1.45", "2.2.1.48"]
     },
     {
       "ref": "F9",
@@ -626,7 +652,7 @@
       "actually": "",
       "hazardRefs": ["H3", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.8.4.4", "2.2.2.48", "2.2.2.50"]
+      "passageIds": ["1.8.4.4", "2.2.2.50", "2.2.2.52"]
     },
     {
       "ref": "F10",
@@ -637,7 +663,7 @@
       "actually": "",
       "hazardRefs": ["H1"],
       "arrowRefs": [],
-      "passageIds": ["1.5.5.38", "1.5.5.41", "2.2.1.33"]
+      "passageIds": ["1.5.5.37", "1.5.5.38", "1.5.5.41", "2.2.1.33"]
     },
     {
       "ref": "F11",
@@ -648,7 +674,7 @@
       "actually": "",
       "hazardRefs": ["H2", "H3"],
       "arrowRefs": [],
-      "passageIds": ["2.2.3.2", "2.2.3.4", "2.2.2.36"]
+      "passageIds": ["2.2.3.2", "2.2.3.4", "2.2.2.43"]
     },
     {
       "ref": "F12",
@@ -659,7 +685,7 @@
       "actually": "Operator attention to reliable automation declined over time without being detected, and the sole operator had more tasks.",
       "hazardRefs": ["H3", "H2"],
       "arrowRefs": [],
-      "passageIds": ["2.2.2.4", "1.8.4.6", "2.2.2.56"]
+      "passageIds": ["2.2.2.8", "1.8.4.6", "2.2.2.58"]
     },
     {
       "ref": "F13",
@@ -670,7 +696,7 @@
       "actually": "",
       "hazardRefs": ["H2"],
       "arrowRefs": [],
-      "passageIds": ["1.6.3.4", "1.8.4.6", "1.5.8.6"]
+      "passageIds": ["1.6.3.5", "1.8.4.6", "1.5.8.6"]
     },
     {
       "ref": "F14",
@@ -681,7 +707,7 @@
       "actually": "",
       "hazardRefs": ["H3"],
       "arrowRefs": [],
-      "passageIds": ["2.2.2.39", "1.8.2.33", "1.8.2.16"]
+      "passageIds": ["2.2.2.46", "1.8.2.26", "1.8.2.14"]
     },
     {
       "ref": "F15",
@@ -692,7 +718,7 @@
       "actually": "The operator's account was streaming video for the whole crash trip.",
       "hazardRefs": ["H3"],
       "arrowRefs": [],
-      "passageIds": ["1.8.2.34", "1.7.2.11", "1.7.2.34"]
+      "passageIds": ["1.8.2.27", "1.7.2.7", "1.7.2.8", "1.7.2.30"]
     },
     {
       "ref": "F16",
@@ -703,7 +729,7 @@
       "actually": "",
       "hazardRefs": ["H3"],
       "arrowRefs": [],
-      "passageIds": ["1.8.2.30", "1.8.2.22", "1.8.1.4"]
+      "passageIds": ["4.264", "1.8.2.21", "1.8.1.6"]
     },
     {
       "ref": "F17",
@@ -714,7 +740,7 @@
       "actually": "",
       "hazardRefs": ["H1", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.6.1.3", "1.6.2.25", "1.6.2.28"]
+      "passageIds": ["1.6.1.3", "1.6.2.24", "4.229"]
     },
     {
       "ref": "F18",
@@ -725,7 +751,7 @@
       "actually": "",
       "hazardRefs": ["H2"],
       "arrowRefs": [],
-      "passageIds": ["1.6.3.3", "1.6.3.4"]
+      "passageIds": ["1.6.3.3", "1.6.3.4", "1.6.3.5"]
     },
     {
       "ref": "F19",
@@ -736,7 +762,7 @@
       "actually": "",
       "hazardRefs": ["H5"],
       "arrowRefs": [],
-      "passageIds": ["1.10.2.5", "1.10.2.7", "2.3.4.50"]
+      "passageIds": ["1.10.2.5", "1.10.2.8", "2.3.4.44"]
     },
     {
       "ref": "F20",
@@ -747,7 +773,7 @@
       "actually": "The developer's own risk controls (staffing, redundancy, operator oversight) set the risk, and the state did not see them.",
       "hazardRefs": ["H5"],
       "arrowRefs": [],
-      "passageIds": ["1.10.2.6", "2.3.4.52", "2.3.2.43"]
+      "passageIds": ["1.10.2.6", "1.10.2.7", "2.3.4.46", "2.3.2.38"]
     },
     {
       "ref": "F21",
@@ -758,7 +784,7 @@
       "actually": "",
       "hazardRefs": ["H5"],
       "arrowRefs": [],
-      "passageIds": ["1.10.1.5", "2.3.4.1", "1.10.2.3"]
+      "passageIds": ["1.10.1.7", "2.3.4.1", "1.10.2.3"]
     },
     {
       "ref": "F22",
@@ -769,7 +795,7 @@
       "actually": "",
       "hazardRefs": ["H5", "H2"],
       "arrowRefs": [],
-      "passageIds": ["1.10.1.3", "1.10.1.21", "2.3.2.12"]
+      "passageIds": ["1.10.1.4", "1.10.1.17", "2.3.2.13"]
     },
     {
       "ref": "F23",
@@ -780,7 +806,7 @@
       "actually": "",
       "hazardRefs": ["H5"],
       "arrowRefs": [],
-      "passageIds": ["2.3.2.23", "2.3.2.41", "2.3.2.42"]
+      "passageIds": ["2.3.2.21", "2.3.2.36", "2.3.2.37"]
     },
     {
       "ref": "F24",
@@ -791,7 +817,7 @@
       "actually": "",
       "hazardRefs": ["H5"],
       "arrowRefs": [],
-      "passageIds": ["2.3.4.73", "2.3.4.74"]
+      "passageIds": ["2.3.4.67", "2.3.4.68", "2.3.4.69", "2.3.4.70"]
     },
     {
       "ref": "F25",
@@ -802,7 +828,7 @@
       "actually": "",
       "hazardRefs": ["H4"],
       "arrowRefs": [],
-      "passageIds": ["2.1.2.1", "2.1.2.8", "1.1.6"]
+      "passageIds": ["2.1.2.1", "2.1.2.8", "2.1.2.9", "1.1.7"]
     },
     {
       "ref": "F26",
@@ -813,7 +839,7 @@
       "actually": "The SUV was approaching at about 44 mph and did not slow for her.",
       "hazardRefs": ["H4"],
       "arrowRefs": [],
-      "passageIds": ["2.1.2.9", "1.5.6.13"]
+      "passageIds": ["2.1.2.10", "1.5.6.12"]
     },
     {
       "ref": "F27",
@@ -824,7 +850,7 @@
       "actually": "",
       "hazardRefs": ["H4"],
       "arrowRefs": [],
-      "passageIds": ["2.1.2.6", "1.2.2.11", "2.1.2.4"]
+      "passageIds": ["2.1.2.6", "1.2.2.10", "2.1.2.4"]
     },
     {
       "ref": "F28",
@@ -835,7 +861,7 @@
       "actually": "",
       "hazardRefs": ["H4"],
       "arrowRefs": [],
-      "passageIds": ["1.2.2.2", "1.2.2.13", "1.2.1.16"]
+      "passageIds": ["1.2.2.2", "1.2.2.12", "1.2.1.18"]
     }
   ],
   "systemicFactors": [
@@ -844,21 +870,21 @@
       "category": "safetyCulture",
       "text": "ATG lacked risk assessment mechanisms, operator oversight and safety-trained staff, and applied its own policies, such as drug testing, only sporadically.",
       "findingRefs": ["F11", "F14", "F15", "F16"],
-      "passageIds": ["0.99", "2.2.3.8", "2.2.3.15"]
+      "passageIds": ["0.98", "2.2.3.8", "2.2.3.16"]
     },
     {
       "ref": "S2",
       "category": "safetyManagement",
       "text": "ATG had no formal safety risk management to assess, together, the combined effect of removing redundancies (ADAS, second operator, mitigation braking) on top of known ADS limits.",
       "findingRefs": ["F8", "F9", "F10", "F11", "F12"],
-      "passageIds": ["2.2.5", "2.2.1.46", "2.2.2.53"]
+      "passageIds": ["2.2.8", "2.2.9", "2.2.1.47", "2.2.2.55"]
     },
     {
       "ref": "S3",
       "category": "changesOverTime",
       "text": "Safety margins shrank step by step: the second operator was removed about 5 months before the crash while operator oversight stayed weak, and no reassessment followed.",
       "findingRefs": ["F8", "F9", "F13"],
-      "passageIds": ["2.2.2.46", "2.2.2.55", "1.8.4.4"]
+      "passageIds": ["2.2.2.48", "2.2.2.57", "1.8.4.4"]
     },
     {
       "ref": "S4",
@@ -872,35 +898,35 @@
       "category": "safetyInformation",
       "text": "Inward-camera video held the evidence of operator distraction, but was rarely reviewed and gave no real-time feedback, so the risk stayed invisible to management.",
       "findingRefs": ["F5", "F7", "F14", "F15"],
-      "passageIds": ["2.2.2.57", "1.8.2.24", "2.2.2.40"]
+      "passageIds": ["2.2.2.59", "4.256", "2.2.2.47"]
     },
     {
       "ref": "S6",
       "category": "communication",
       "text": "The cell phone and disciplinary policies sat in a general booklet that operators did not sign, and fatigue guidance went only to supervisors.",
       "findingRefs": ["F7", "F15", "F16"],
-      "passageIds": ["2.2.3.10", "1.8.2.28", "1.8.2.13"]
+      "passageIds": ["2.2.3.10", "4.260", "4.261", "4.262", "1.8.2.10", "1.8.2.11"]
     },
     {
       "ref": "S7",
       "category": "other",
       "text": "Regulatory gap: federal guidance was voluntary, unevaluated and gave little detail, and Arizona required no review, so no external controller checked the developer's testing risk controls.",
       "findingRefs": ["F19", "F20", "F21", "F22", "F23", "F24"],
-      "passageIds": ["2.3.2.41", "2.3.2.43", "2.3.2.44"]
+      "passageIds": ["2.3.2.36", "2.3.2.38", "2.3.2.39"]
     },
     {
       "ref": "S8",
       "category": "safetyManagement",
       "text": "The emergency strategy relied on a human monitor as the main countermeasure, despite well-known limits on how well people monitor reliable automation.",
       "findingRefs": ["F6", "F7", "F10", "F12"],
-      "passageIds": ["2.2.2.4", "2.2.2.34", "1.5.5.38"]
+      "passageIds": ["2.2.2.8", "2.2.2.40", "2.2.2.41", "1.5.5.37", "1.5.5.38"]
     },
     {
       "ref": "S9",
       "category": "communication",
       "text": "Operators met midblock-crossing pedestrians routinely and were trained for them, but the ADS design had no midblock-crossing goal for pedestrians.",
       "findingRefs": ["F2", "F3", "F13"],
-      "passageIds": ["1.8.3.7", "2.2.1.19", "2.2.1.11"]
+      "passageIds": ["1.8.3.9", "2.2.1.19", "2.2.1.11"]
     }
   ],
   "recommendations": [
@@ -908,85 +934,85 @@
       "text": "Require entities that test, or intend to test, a developmental ADS on public roads to submit a safety self-assessment report (H-19-47).",
       "owner": "NHTSA",
       "addressesRefs": ["F22", "S7"],
-      "passageIds": ["4.3", "2.3.2.50"]
+      "passageIds": ["4.3", "2.3.2.45"]
     },
     {
       "text": "Evaluate the safety self-assessment reports on an ongoing basis, including whether they provide adequate monitoring of operator engagement (H-19-48).",
       "owner": "NHTSA",
       "addressesRefs": ["F22", "F23", "S7", "S8"],
-      "passageIds": ["4.4", "2.3.2.51"]
+      "passageIds": ["4.4", "2.3.2.46"]
     },
     {
       "text": "Require developers to submit an application for ADS testing with a plan for crash and operator-attentiveness risk and countermeasures (H-19-49).",
       "owner": "State of Arizona",
       "addressesRefs": ["F19", "F20", "S7"],
-      "passageIds": ["4.6", "2.3.4.54"]
+      "passageIds": ["4.6", "2.3.4.48"]
     },
     {
       "text": "Establish an expert task group to evaluate ADS testing applications before granting a permit (H-19-50).",
       "owner": "State of Arizona",
       "addressesRefs": ["F19", "F20", "S7"],
-      "passageIds": ["4.7", "2.3.4.55"]
+      "passageIds": ["4.7", "2.3.4.49"]
     },
     {
       "text": "Inform the states about the Tempe crash and encourage them to require testing applications and expert review before permits are granted (H-19-51).",
       "owner": "AAMVA",
       "addressesRefs": ["F24", "S7"],
-      "passageIds": ["4.9", "2.3.4.76"]
+      "passageIds": ["4.9", "2.3.4.72"]
     },
     {
       "text": "Complete an SMS for ADS testing covering safety policy, risk management, safety assurance and safety promotion (H-19-52).",
       "owner": "Uber ATG",
       "addressesRefs": ["F11", "S1", "S2"],
-      "passageIds": ["4.11", "2.2.3.33"]
+      "passageIds": ["4.11", "2.2.3.36"]
     },
     {
       "text": "Before any change to staffing, ADAS configuration or emergency-braking logic, run a system-level hazard analysis (e.g., STPA) and a management-of-change review.",
       "owner": "Uber ATG",
       "addressesRefs": ["F8", "F9", "F10", "S2", "S3", "S4"],
-      "passageIds": ["2.2.1.36", "2.2.2.53", "2.2.3.5"]
+      "passageIds": ["2.2.1.36", "2.2.2.55", "2.2.3.5"]
     },
     {
       "text": "Design the ADS so that alerting and braking, including braking to reduce crash severity, never depend on operator takeover alone.",
       "owner": "Uber ATG",
       "addressesRefs": ["F1", "F10", "S8"],
-      "passageIds": ["1.9.1.10", "2.2.1.33", "2.2.2.3"]
+      "passageIds": ["1.9.1.10", "1.9.1.11", "2.2.1.33", "2.2.2.7"]
     },
     {
       "text": "Use real-time operator attention monitoring and routine video audits, and report the trends to safety management, not only individual infractions.",
       "owner": "Uber ATG",
       "addressesRefs": ["F5", "F7", "F14", "F15", "F16", "S5"],
-      "passageIds": ["2.2.2.64", "2.2.2.40", "1.9.2.15"]
+      "passageIds": ["2.2.2.66", "2.2.2.47", "1.9.2.15"]
     },
     {
       "text": "Feed operators' field observations, such as frequent midblock crossers, into ADS hazard analysis and perception requirements.",
       "owner": "Uber ATG",
       "addressesRefs": ["F2", "F3", "S9"],
-      "passageIds": ["1.8.3.7", "2.2.1.20", "1.9.1.14"]
+      "passageIds": ["1.8.3.9", "2.2.1.20", "1.9.1.16"]
     },
     {
       "text": "Make policies standalone and individually acknowledged, and give the independent safety department authority to stop testing.",
       "owner": "Uber ATG",
       "addressesRefs": ["F11", "F16", "S1", "S6"],
-      "passageIds": ["2.2.3.25", "1.9.3.6", "1.9.2.24"]
+      "passageIds": ["2.2.3.28", "1.9.3.6", "1.9.2.25"]
     },
     {
       "text": "Provide integration support (radar frequencies, brake-command priority) so factory AEB can stay active alongside a third-party ADS.",
       "owner": "Volvo Cars",
       "addressesRefs": ["F17", "F18"],
-      "passageIds": ["1.9.1.5", "1.9.1.6", "1.6.3.4"]
+      "passageIds": ["1.9.1.5", "1.9.1.6", "1.6.3.5"]
     },
     {
       "text": "Define federal and state roles for overseeing developmental ADS testing, where control is shared between the system and the operator.",
       "owner": "NHTSA",
       "addressesRefs": ["F21", "F23", "S7"],
-      "passageIds": ["2.3.2.41", "2.3.2.45", "2.3.4.1"]
+      "passageIds": ["2.3.2.36", "2.3.2.40", "2.3.4.1"]
     },
     {
       "text": "Review medians and roadside features that suggest a crossing where none is provided.",
       "owner": "City of Tempe",
       "addressesRefs": ["F28"],
-      "passageIds": ["1.2.2.2", "1.2.2.17"]
+      "passageIds": ["1.2.2.2", "1.2.2.16"]
     }
   ],
   "critique": [
@@ -997,31 +1023,31 @@
       "why": "It puts one person at the center and leaves the removed redundancies and the weak oversight as secondary factors."
     },
     {
-      "passageId": "2.2.2.35",
+      "passageId": "2.2.2.42",
       "title": "Distraction framed as the operator's failure",
       "question": "What in the task design and feedback let long downward glances continue without detection over many trips?",
       "why": "The research the report cites shows this is a predictable effect of the monitoring task, not an individual shortfall."
     },
     {
-      "passageId": "2.2.2.27",
+      "passageId": "2.2.2.32",
       "title": "'Deliberate' and 'failure to perform'",
       "question": "Why did looking at a phone make sense to the operator during long, uneventful monitoring, and why was it never corrected?",
       "why": "Judging intent adds blame and does not explain the conditions that allowed the behavior."
     },
     {
-      "passageId": "2.2.2.25",
+      "passageId": "2.2.2.30",
       "title": "Counterfactual: 'had the operator been attentive'",
       "question": "Which controls were meant to ensure timely detection and braking if the operator was not attentive?",
       "why": "Hindsight counterfactuals focus on what did not happen instead of the controls that were missing."
     },
     {
-      "passageId": "2.1.2.11",
+      "passageId": "2.1.2.12",
       "title": "Pedestrian's decision attributed to drugs",
       "question": "What in the road design and the vehicle's behavior made crossing there seem feasible?",
       "why": "The report itself could not determine perception versus judgment, yet still assigns a cause to an individual."
     },
     {
-      "passageId": "2.1.2.12",
+      "passageId": "2.1.2.13",
       "title": "'Unsafe behavior' of the pedestrian",
       "question": "How should an ADS tested in an urban area handle midblock crossers that operators met routinely?",
       "why": "It labels a known, anticipated road-user behavior as the problem instead of a hazard to design for."
@@ -1033,7 +1059,7 @@
       "why": "It moves the cause to an outside actor that the test program could not control."
     },
     {
-      "passageId": "2.2.3.12",
+      "passageId": "2.2.3.13",
       "title": "'Poor commitment' to safety culture",
       "question": "Which structures, resources and incentives led ATG to apply its drug-testing policy only sporadically?",
       "why": "Calling it poor commitment is a judgment; the factors that shaped those decisions need to be named."

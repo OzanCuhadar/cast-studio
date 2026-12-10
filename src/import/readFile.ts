@@ -2,8 +2,8 @@
  * Reads the text of an imported report in the browser. Nothing is uploaded.
  * PDF and Word readers are loaded only when needed, so they don't slow down the app.
  */
-import { cleanPages } from './cleanPages';
-import { pageTextFromItems, textItems } from './pdfText';
+import { reportText, textItems } from './pdfText';
+import type { PdfTextItem } from './pdfText';
 
 export class UnsupportedFileError extends Error {}
 
@@ -42,14 +42,15 @@ async function readPdf(file: File): Promise<ReadResult> {
   // pdf.js takes over the buffer it is given, so it gets a copy.
   const task = pdfjs.getDocument({ data: bytes.slice() });
   const pdf = await task.promise;
-  const raw: string[] = [];
+  const items: PdfTextItem[][] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const content = await (await pdf.getPage(n)).getTextContent();
-    raw.push(pageTextFromItems(textItems(content.items)));
+    items.push(textItems(content.items));
   }
   await task.destroy();
-  const pages = cleanPages(raw);
-  return { text: pages.join('\n\n'), pages, pdf: bytes };
+  // Cleaned pages (no running headers, page numbers or contents), footnotes at the end.
+  const { text, pages } = reportText(items);
+  return { text, pages, pdf: bytes };
 }
 
 async function readDocx(file: File): Promise<string> {

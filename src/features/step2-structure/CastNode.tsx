@@ -37,7 +37,7 @@ const MARK_STYLE = {
   ghost: '!border-missing !border-dashed !bg-missing-bg',
 };
 
-const handleClass = '!h-3.5 !w-3.5 !border-2 !border-white !bg-ink-soft hover:!bg-focus';
+const handleClass = '!h-3.5 !w-3.5 !border-2 !border-surface !bg-ink-soft hover:!bg-focus';
 /** Anchors that arrows attach to but that are not shown as dots. */
 const hiddenClass = '!pointer-events-none !h-px !w-px !min-w-0 !border-0 !bg-transparent';
 
@@ -92,7 +92,7 @@ export function CastNode({ data, selected }: NodeProps<CastFlowNode>) {
       {data.step !== undefined && (
         <span
           title={`Step ${data.step} of the accident path`}
-          className="absolute -top-3 left-2 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-amber text-xs font-bold text-white shadow-xs"
+          className="absolute -top-3 left-2 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-amber text-xs font-bold text-[#17181c] shadow-xs"
         >
           {data.step}
         </span>

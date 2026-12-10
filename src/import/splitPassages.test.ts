@@ -22,6 +22,73 @@ describe('splitSentences', () => {
     ]);
   });
 
+  it('splits after a footnote number and keeps the number with its sentence', () => {
+    expect(
+      splitSentences(
+        'The road was lit by street lighting.1 The SUV was in (NHTSA 2018).78 It took 5.6 seconds. Version 2.0 (NHTSA) applied.',
+      ),
+    ).toEqual([
+      'The road was lit by street lighting.1',
+      'The SUV was in (NHTSA 2018).78',
+      'It took 5.6 seconds.',
+      'Version 2.0 (NHTSA) applied.',
+    ]);
+  });
+
+  it('splits before bullets and dashes that start a list item', () => {
+    expect(
+      splitSentences(
+        'The response was timely.\n• The emergency response to the crash was adequate. • None was a factor.\nThe findings:\n- Action suppression begins\n- The ADS brakes',
+      ),
+    ).toEqual([
+      'The response was timely.',
+      '• The emergency response to the crash was adequate.',
+      '• None was a factor.',
+      'The findings:',
+      '- Action suppression begins',
+      '- The ADS brakes',
+    ]);
+  });
+
+  it('keeps a dash inside a sentence that runs over a line', () => {
+    expect(splitSentences('The operator looked away\n– as she often did – for 5 seconds.')).toEqual(
+      ['The operator looked away – as she often did – for 5 seconds.'],
+    );
+  });
+
+  it('splits before lettered list items', () => {
+    expect(
+      splitSentences('(a) An expert is trained in drug use. (b) Arizona does not. (iv) the last.'),
+    ).toEqual(['(a) An expert is trained in drug use.', '(b) Arizona does not.', '(iv) the last.']);
+  });
+
+  it('treats only capital letters as initials, not units after numbers', () => {
+    expect(
+      splitSentences(
+        'Its capacity was 1 g. The TPD measured 0.92 G. The speed was 40 km/h. The road was dry. J. Smith agreed.',
+      ),
+    ).toEqual([
+      'Its capacity was 1 g.',
+      'The TPD measured 0.92 G.',
+      'The speed was 40 km/h.',
+      'The road was dry.',
+      'J. Smith agreed.',
+    ]);
+  });
+
+  it('reads "No.", "Fig." and "p." as abbreviations only before a number', () => {
+    expect(
+      splitSentences(
+        'She said no. The board saw Fig. 3 and p. 12 of No. 2. See the fig. It shows it.',
+      ),
+    ).toEqual([
+      'She said no.',
+      'The board saw Fig. 3 and p. 12 of No. 2.',
+      'See the fig.',
+      'It shows it.',
+    ]);
+  });
+
   it('joins lines of the same sentence', () => {
     expect(splitSentences('The controller kept\nshowing 62 %.')).toEqual([
       'The controller kept showing 62 %.',

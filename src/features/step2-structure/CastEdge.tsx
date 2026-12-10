@@ -119,7 +119,7 @@ function StepChip({ n }: { n: number }) {
   return (
     <span
       title={`Step ${n} of the accident path`}
-      className="mr-1 inline-flex size-4 items-center justify-center rounded-full bg-amber align-[-3px] text-[10px] font-bold text-white"
+      className="mr-1 inline-flex size-4 items-center justify-center rounded-full bg-amber align-[-3px] text-[10px] font-bold text-[#17181c]"
     >
       {n}
     </span>

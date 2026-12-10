@@ -32,8 +32,8 @@ export function markImportant(project: Project, ref: Ref): Project {
 
 /**
  * "Link to…": links one or more sentences of a report to any item (box, arrow, hazard …),
- * as the engineer's own accepted links. Sentences already linked stay as they are; the
- * selected words, if any, are kept as the quote of the new links.
+ * as the engineer's own accepted links. A link the AI made already becomes the engineer's own
+ * (confirmed; its note is kept). The selected words, if any, are kept as the quote.
  */
 export function linkPassages(
   project: Project,
@@ -46,12 +46,11 @@ export function linkPassages(
   return passageIds.reduce((p, passageId) => {
     const ref = { itemId, reportId, passageId };
     const next = markImportant(p, ref);
-    if (!text) return next;
     return {
       ...next,
       evidence: next.evidence.map((link) =>
-        isFor(link, ref) && link.source === 'manual' && !link.quote
-          ? { ...link, quote: text }
+        isFor(link, ref) && link.status === 'accepted'
+          ? { ...link, source: 'manual' as const, quote: link.quote ?? (text || undefined) }
           : link,
       ),
     };
@@ -97,7 +96,7 @@ export const NEW_FROM_SENTENCE_LABEL: Record<NewFromSentence, string> = {
 const BOX_NAME_MAX = 60;
 
 function boxName(text: string): string {
-  const t = text.trim().replace(/s+/g, ' ');
+  const t = text.trim().replace(/\s+/g, ' ');
   return t.length <= BOX_NAME_MAX ? t : `${t.slice(0, BOX_NAME_MAX - 1).trimEnd()}…`;
 }
 

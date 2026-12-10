@@ -315,7 +315,7 @@ function UcaChips({ finding }: { finding: Finding }) {
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
               on
                 ? 'bg-badge text-white shadow-xs'
-                : 'bg-badge-soft text-[#4a5bc4] dark:text-[#aab6f8] hover:brightness-95'
+                : 'bg-badge-soft text-badge-text hover:brightness-95'
             }`}
           >
             {UCA_LABEL[t]}

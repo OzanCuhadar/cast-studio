@@ -179,7 +179,9 @@ export function unlinkSentence(project: Project, reportId: string, passageId: st
   return {
     ...project,
     evidence: project.evidence.map((e) =>
-      e.status === 'accepted' && at(e, passageId, reportId) ? { ...e, status: 'dismissed' } : e,
+      e.status === 'accepted' && at(e, passageId, reportId)
+        ? { ...e, status: 'dismissed', dismissedBy: 'check' }
+        : e,
     ),
   };
 }
@@ -189,8 +191,11 @@ export function relinkSentence(project: Project, reportId: string, passageId: st
   return {
     ...project,
     evidence: project.evidence.map((e) =>
-      e.status === 'dismissed' && e.source === 'ai' && at(e, passageId, reportId)
-        ? { ...e, status: 'accepted' }
+      e.status === 'dismissed' &&
+      at(e, passageId, reportId) &&
+      // Links hidden by "Not related" (the engineer's own too); older files only marked AI links.
+      (e.dismissedBy === 'check' || (e.dismissedBy === undefined && e.source === 'ai'))
+        ? { ...e, status: 'accepted', dismissedBy: undefined }
         : e,
     ),
   };

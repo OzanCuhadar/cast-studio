@@ -27,8 +27,12 @@ const letters = (text: string) =>
 
 /** How far past the expected spot a sentence may be found (in letters, about 3 pages). */
 const WINDOW = 12_000;
-/** A sentence not found whole is placed by its first letters (it may cross a footnote). */
+/** A sentence not found whole is found piece by piece, starting with its first letters. */
 const PREFIX = 24;
+/** How many of the sentence's next letters find where it goes on after something in between. */
+const PROBE = 16;
+/** How far (in letters) the sentence may go on after something in between: a page break. */
+const GAP = 600;
 
 /**
  * @param pages the text items of each page, as pdf.js returns them (`str` of each item)
@@ -89,6 +93,33 @@ export function anchorPassages(pages: string[][], passages: Passage[]): Anchors 
     }
   };
 
+  /**
+   * Where the letters of `key` are, at or after `from`: one range if the sentence is in one
+   * piece, several when something else (a page break with its header and page number, a
+   * footnote) sits in the middle of it. null if its first letters are not near `from`.
+   */
+  const locate = (key: string, from: number): [number, number][] | null => {
+    const whole = stream.indexOf(key, from);
+    if (whole >= 0 && whole - from <= WINDOW) return [[whole, whole + key.length]];
+    let at = stream.indexOf(key.slice(0, PREFIX), from);
+    if (at < 0 || at - from > WINDOW) return null;
+    const pieces: [number, number][] = [];
+    let done = 0;
+    for (;;) {
+      // As much of the rest of the sentence as follows here, letter for letter.
+      let n = 0;
+      while (done + n < key.length && stream[at + n] === key[done + n]) n++;
+      pieces.push([at, at + n]);
+      done += n;
+      if (done >= key.length) break;
+      // Skip what is in between: find the sentence's next letters a little further on.
+      const next = stream.indexOf(key.slice(done, done + PROBE), at + n);
+      if (next < 0 || next - (at + n) > GAP) break;
+      at = next;
+    }
+    return pieces;
+  };
+
   let cursor = 0;
   for (const passage of passages) {
     const key = letters(passage.text);
@@ -96,15 +127,13 @@ export function anchorPassages(pages: string[][], passages: Passage[]): Anchors 
     // Start at the sentence's page if we know it, but never before the previous sentence.
     const pageAt = passage.page ? (pageStart[passage.page - 1] ?? cursor) : cursor;
     const from = Math.max(cursor, Math.min(pageAt, cursor + WINDOW));
-    let start = stream.indexOf(key, from);
-    let length = key.length;
-    if (start < 0 || start - from > WINDOW) {
-      start = stream.indexOf(key.slice(0, PREFIX), from);
-      if (start < 0 || start - from > WINDOW) continue;
-      length = Math.min(key.length, stream.length - start);
-    }
-    add(start, start + length, passage.id);
-    cursor = start + length;
+    let pieces = locate(key, from);
+    // Footnotes come after the report's text but sit on earlier pages: look on their page.
+    const behind = pieces === null && pageAt < cursor;
+    if (behind) pieces = locate(key, pageAt);
+    if (!pieces) continue;
+    for (const [start, end] of pieces) add(start, end, passage.id);
+    if (!behind) cursor = pieces[pieces.length - 1]![1];
   }
   return anchors;
 }

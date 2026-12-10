@@ -12,7 +12,7 @@ export const CARD =
   'relative overflow-hidden rounded-xl border border-line/70 bg-surface shadow-[0_1px_2px_rgb(23_24_28/0.04)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-linear-to-b';
 
 export const EDGE = {
-  covered: 'before:from-[#34c3a8] before:to-[#7cc8f5]',
+  covered: 'before:from-mint before:to-[#7cc8f5]',
   check: 'before:from-peach before:to-rose',
   missing: 'before:from-pink before:to-orchid',
   quiet: 'before:from-line before:to-line',

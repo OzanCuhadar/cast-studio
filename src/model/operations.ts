@@ -63,6 +63,7 @@ export function createEmptyProject(name: string): Project {
     suggestions: [],
     questions: [],
     comments: [],
+    highlights: [],
   };
 }
 

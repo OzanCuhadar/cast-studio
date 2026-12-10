@@ -1,3 +1,4 @@
+import { markImportant } from './engineerDecisions';
 import { describe, expect, it } from 'vitest';
 import { applyDraft, critiqueSuggestions } from '../engine/applyDraft';
 import { offlineDraft } from '../engine/offlineDraft';
@@ -43,6 +44,17 @@ describe('the check page buttons', () => {
     expect(linkedItems(unlinked, '2.3')).toEqual([]);
     expect(items.every((id) => findItem(unlinked, id))).toBe(true);
     expect(passageMark(relinkSentence(unlinked, reportId, '2.3'), '2.3', reportId)).toBe('covered');
+  });
+
+  it('Reopen also brings back the engineer’s own links that "Not related" hid', () => {
+    const project = demo();
+    const reportId = project.reports[0]!.id;
+    const itemId = project.losses[0]!.id;
+    const own = markImportant(project, { itemId, reportId, passageId: '2.3' });
+    const unlinked = unlinkSentence(own, reportId, '2.3');
+    expect(linkedItems(unlinked, '2.3')).not.toContain(itemId);
+    const back = relinkSentence(unlinked, reportId, '2.3');
+    expect(linkedItems(back, '2.3')).toContain(itemId);
   });
 
   it('"Not related" on a suggestion can be reopened', () => {

@@ -13,9 +13,8 @@ import { createEmptyProject } from '../model/operations';
 import { checkProject } from '../rules/completeness';
 import { readiness } from '../rules/readiness';
 import type { Report } from '../model/schema';
-import { cleanPages } from './cleanPages';
 import { anchorPassages } from './pdfAnchors';
-import { pageTextFromItems, textItems } from './pdfText';
+import { FOOTNOTES_LABEL, reportText, textItems } from './pdfText';
 import type { PdfTextItem } from './pdfText';
 import { buildReports } from './splitPassages';
 
@@ -39,8 +38,9 @@ describe('import of a real NTSB report', () => {
   let report: Report;
   beforeAll(async () => {
     items = await readPdfItems(FILE);
-    pages = cleanPages(items.map(pageTextFromItems));
-    report = buildReports([{ name: 'har1903.pdf', text: pages.join('\n\n'), pages }])[0]!;
+    const read = reportText(items);
+    pages = read.pages;
+    report = buildReports([{ name: 'har1903.pdf', text: read.text, pages }])[0]!;
   }, 60_000);
 
   it('drops running headers, page numbers and the contents pages', () => {
@@ -58,6 +58,24 @@ describe('import of a real NTSB report', () => {
     );
     expect(cause?.page).toBe(8); // first in the executive summary
     expect(report.sectionTitles['3.2']).toBe('Probable Cause');
+  });
+
+  it('makes each passage one sentence', () => {
+    const texts = report.passages.map((p) => p.text);
+    expect(texts.filter((t) => t.length > 800)).toEqual([]);
+    // A footnote number after the full stop ("lighting.1 The SUV") or a bullet hid a break.
+    expect(texts.filter((t) => /\p{L}[.!?]\d{1,3}\s+[A-Z]/u.test(t))).toEqual([]);
+    expect(texts.filter((t) => /[.!?]\s+•/.test(t))).toEqual([]);
+  });
+
+  it('moves footnotes to the end, so sentences go on across page breaks', () => {
+    const texts = report.passages.map((p) => p.text);
+    const label = texts.indexOf(FOOTNOTES_LABEL);
+    expect(label).toBeGreaterThan(1000);
+    const note = texts.findIndex((t) => t.startsWith('6 Figure 1 depicts'));
+    expect(note).toBeGreaterThan(label);
+    expect(report.passages[note]?.page).toBe(15);
+    expect(texts).toContain('The road was dry and was illuminated by street lighting.1');
   });
 
   it('finds almost every sentence in the PDF for highlighting', () => {

@@ -191,6 +191,18 @@ export const RecommendationSchema = z.object({
 });
 
 /** A review note on any item, kept in the file so the team can discuss without a server. */
+/**
+ * The engineer's highlighter pen on a report sentence, like on paper: important, medium or
+ * not important. Its own layer, independent of which CAST items use the sentence.
+ */
+export const HighlightLevelSchema = z.enum(['high', 'medium', 'low']);
+
+export const HighlightSchema = z.object({
+  reportId: id,
+  passageId: z.string(),
+  level: HighlightLevelSchema,
+});
+
 export const CommentSchema = z.object({
   id,
   itemId: id,
@@ -233,6 +245,8 @@ export const EvidenceLinkSchema = z.object({
   note: z.string().optional(),
   /** The words the engineer selected in the sentence, when they selected only part of it. */
   quote: z.string().optional(),
+  /** Set when "Not related" on the check page hid this link, so "Reopen" can bring it back. */
+  dismissedBy: z.enum(['check']).optional(),
 });
 
 export const CollectionKeySchema = z.enum([
@@ -306,6 +320,7 @@ export const ProjectSchema = z.object({
   suggestions: z.array(SuggestionSchema).default([]),
   questions: z.array(QuestionSchema).default([]),
   comments: z.array(CommentSchema).default([]),
+  highlights: z.array(HighlightSchema).default([]),
 });
 
 /** The schema of one item in each list, used to validate items (and fill in defaults) when added. */
@@ -323,6 +338,8 @@ export const ITEM_SCHEMA = {
 } as const;
 
 export type Loss = z.infer<typeof LossSchema>;
+export type HighlightLevel = z.infer<typeof HighlightLevelSchema>;
+export type Highlight = z.infer<typeof HighlightSchema>;
 export type Hazard = z.infer<typeof HazardSchema>;
 export type Constraint = z.infer<typeof ConstraintSchema>;
 export type TimelineEvent = z.infer<typeof TimelineEventSchema>;

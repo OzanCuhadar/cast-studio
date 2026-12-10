@@ -47,6 +47,7 @@
   --color-focus-bg: #f6effe;
   --color-warm-bg: #fff4e8;
   --color-amber: #f5a524;
+  --color-badge-text: #4a5bc4;
   --color-broken: #d9363e;
   --color-arrow-control: #17181c;
   --color-arrow-feedback: #1b98f2;
@@ -184,6 +185,7 @@
     --color-focus-bg: #2a1f3d;
     --color-warm-bg: #33240f;
     --color-amber: #f5b23e;
+    --color-badge-text: #aab6f8;
     --color-broken: #f06b72;
     --color-arrow-control: #d5d9e6;
     --color-arrow-feedback: #4fb0f5;
@@ -225,6 +227,7 @@
     --color-focus-bg: #f6effe;
     --color-warm-bg: #fff4e8;
     --color-amber: #f5a524;
+    --color-badge-text: #4a5bc4;
     --color-broken: #d9363e;
     --color-arrow-control: #17181c;
     --color-arrow-feedback: #1b98f2;
