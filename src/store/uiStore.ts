@@ -1,9 +1,13 @@
 /**
- * Screen state shared across pages, not saved: the report panel on the right.
- * It can be open without an item ("browse": read the report, select sentences, link them to
- * anything), or for one item (its related sentences; new links go to that item).
+ * Screen state shared across pages, not saved: the report panel on the right and the pen.
+ * The panel can be open without an item ("browse": read the report, select sentences, link
+ * them to anything), or for one item (its related sentences; new links go to that item).
  */
 import { create } from 'zustand';
+import type { HighlightLevel } from '../model/schema';
+
+/** "select": clicking picks sentences. A level or "erase": clicking highlights right away. */
+export type Pen = 'select' | HighlightLevel | 'erase';
 
 interface UiState {
   /** Whether the report panel is shown on the right. */
@@ -14,13 +18,16 @@ interface UiState {
   openReport: (itemId: string) => void;
   /** Opens the panel without an item: the full report, to read and link sentences. */
   browseReport: () => void;
-  /** The 📄 button and the R key. */
+  /** The Report panel button and the R key. */
   toggleReport: () => void;
   /** Keeps the panel open but stops linking to the item. */
   clearReportItem: () => void;
   /** Follows the selection (e.g. a box in Step 2) while the panel is open. */
   followItem: (itemId: string | null) => void;
   closeReport: () => void;
+  /** The highlighter pen, the same in every report view. */
+  pen: Pen;
+  setPen: (pen: Pen) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -32,4 +39,6 @@ export const useUiStore = create<UiState>()((set) => ({
   clearReportItem: () => set({ reportItemId: null }),
   followItem: (itemId) => set((s) => (s.reportOpen && itemId ? { reportItemId: itemId } : s)),
   closeReport: () => set({ reportOpen: false, reportItemId: null }),
+  pen: 'select',
+  setPen: (pen) => set({ pen }),
 }));

@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Upload } from 'lucide-react';
-import { Button, Card, Eyebrow, Label, TextInput } from '../../components/ui';
+import { Button, Card, Eyebrow } from '../../components/ui';
 import { createWaterTankExample } from '../../examples/waterTank';
 import { createTempeClaudeExample } from '../../examples/tempeExample';
 import { createFromTemplate, TEMPLATES } from '../../examples/templates';
-import { ImportReportDialog } from '../import/ImportReportDialog';
 import { PlanComparison } from '../../components/PlanComparison';
 import { RecentFilesCard } from './RecentFilesCard';
+import { StartCastDialog } from './StartCastDialog';
 import { useProjectStore } from '../../store/projectStore';
 
 const STEPS = [
@@ -20,20 +19,11 @@ const STEPS = [
 
 export function HomePage() {
   const project = useProjectStore((s) => s.project);
-  const newProject = useProjectStore((s) => s.newProject);
   const openProject = useProjectStore((s) => s.openProject);
   const closeProject = useProjectStore((s) => s.closeProject);
   const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [importing, setImporting] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [tempe, setTempe] = useState<'idle' | 'opening' | 'failed'>('idle');
-
-  const start = () => {
-    newProject(name.trim() || 'Untitled analysis');
-    setName('');
-    // Step 1 then asks whether to add the accident report now or skip it.
-    navigate('/step/1?addReport=1');
-  };
 
   const replaceGuard = () =>
     !project ||
@@ -91,88 +81,62 @@ export function HomePage() {
         <section className="border-brand rounded-2xl p-5 shadow-[0_18px_40px_-22px_rgb(182_109_242/0.5)] md:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">Import accident report and create CAST</h2>
-                <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[10px] font-bold tracking-wider text-ok uppercase">
-                  Free
-                </span>
-              </div>
+              <h2 className="text-lg font-semibold">Start a CAST analysis</h2>
               <p className="mt-1 max-w-xl text-sm text-ink-soft">
-                Start from the investigation report: highlight its sentences and link them to your
-                control structure, hazards and findings, or get a draft CAST analysis to check
-                against the report.
+                Begin with an empty analysis, or from the accident report: highlight and link its
+                sentences yourself, or let Claude draft the CAST for you to check.
               </p>
             </div>
             <Button
               variant="primary"
               onClick={() => {
-                if (replaceGuard()) setImporting(true);
+                if (replaceGuard()) setStarting(true);
               }}
             >
-              <Upload /> Import report…
+              Start CAST →
             </Button>
           </div>
         </section>
-        {importing && <ImportReportDialog onClose={() => setImporting(false)} />}
+        {starting && <StartCastDialog onClose={() => setStarting(false)} />}
 
-        <Card title="New analysis" description="Start an empty CAST analysis.">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (replaceGuard()) start();
-            }}
+        <div className="md:col-span-2">
+          <Card
+            title="Try an example"
+            description="A small water-tank overflow, partly analyzed. Or a real NTSB report (the 2018 Uber self-driving test crash in Tempe) with the CAST draft Claude made from it."
           >
-            <Label htmlFor="new-name">Name of the accident</Label>
-            <div className="flex gap-2">
-              <TextInput
-                id="new-name"
-                placeholder="e.g. Water tank overflow"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <Button type="submit" variant="primary">
-                Start
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  if (!replaceGuard()) return;
+                  openProject(createWaterTankExample());
+                  navigate('/step/1');
+                }}
+              >
+                Open the water tank example
+              </Button>
+              <Button
+                disabled={tempe === 'opening'}
+                onClick={async () => {
+                  if (!replaceGuard()) return;
+                  setTempe('opening');
+                  try {
+                    openProject(await createTempeClaudeExample());
+                    navigate('/check');
+                  } catch {
+                    setTempe('failed');
+                  }
+                }}
+              >
+                {tempe === 'opening' ? 'Reading the report…' : 'Tempe crash (drafted by Claude)'}
               </Button>
             </div>
-          </form>
-        </Card>
-
-        <Card
-          title="Try an example"
-          description="A small water-tank overflow, partly analyzed. Or a real NTSB report (the 2018 Uber self-driving test crash in Tempe) with the CAST draft Claude made from it."
-        >
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                if (!replaceGuard()) return;
-                openProject(createWaterTankExample());
-                navigate('/step/1');
-              }}
-            >
-              Open the water tank example
-            </Button>
-            <Button
-              disabled={tempe === 'opening'}
-              onClick={async () => {
-                if (!replaceGuard()) return;
-                setTempe('opening');
-                try {
-                  openProject(await createTempeClaudeExample());
-                  navigate('/check');
-                } catch {
-                  setTempe('failed');
-                }
-              }}
-            >
-              {tempe === 'opening' ? 'Reading the report…' : 'Tempe crash (drafted by Claude)'}
-            </Button>
-          </div>
-          {tempe === 'failed' && (
-            <p className="mt-2 text-sm text-missing" role="alert">
-              ! The example could not be opened. Reload the page and try again.
-            </p>
-          )}
-        </Card>
+            {tempe === 'failed' && (
+              <p className="mt-2 text-sm text-missing" role="alert">
+                ! The example could not be opened. Reload the page and try again.
+              </p>
+            )}
+          </Card>
+        </div>
 
         <div className="md:col-span-2">
           <Card
@@ -186,7 +150,7 @@ export function HomePage() {
                   type="button"
                   onClick={() => {
                     if (!replaceGuard()) return;
-                    openProject(createFromTemplate(t, name.trim() || `${t.title} accident`));
+                    openProject(createFromTemplate(t, `${t.title} accident`));
                     navigate('/step/2');
                   }}
                   className="rounded-xl border border-line bg-surface p-3 text-left transition hover:border-accent hover:shadow-sm"

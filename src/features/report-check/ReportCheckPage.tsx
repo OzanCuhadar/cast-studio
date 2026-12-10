@@ -18,6 +18,7 @@ import { Splitter } from '../../components/Splitter';
 import { Button, EmptyState, Eyebrow } from '../../components/ui';
 import { SPLIT_MAX, SPLIT_MIN, useLayoutStore } from '../../store/layoutStore';
 import { usePlanStore } from '../../store/planStore';
+import { hasItems } from '../../model/navigation';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { DraftChooser } from '../import/DraftChooser';
 import { DemoBadge } from '../import/ImportReportDialog';
@@ -35,6 +36,14 @@ import type { Report } from '../../model/schema';
 import { MARK_TONE } from '../report-view/documentTones';
 import type { Tone } from '../report-view/documentTones';
 import { ReportDocument } from '../report-view/PdfView';
+import type { TextSelection } from '../report-view/PdfView';
+import { PEN_TONE } from '../report-view/documentTones';
+import type { Underline } from '../report-view/documentTones';
+import { LinkPicker } from '../report-view/LinkPicker';
+import { NewItemMenu } from '../report-view/NewItemMenu';
+import { PenBar } from '../report-view/PenBar';
+import { usePenAction } from '../report-view/penTools';
+import { SentenceActions } from '../report-view/SentenceActions';
 
 const same = (a: Target | null, b: Target | null) => a?.type === b?.type && a?.id === b?.id;
 
@@ -89,9 +98,13 @@ function DraftNow() {
 export function ReportCheckPage() {
   const plan = usePlanStore((s) => s.plan);
   const project = useProject();
-  // Drafting is free offline; only the scripted AI demo needs Pro.
-  if (project.reports.length > 0 && project.suggestions.length === 0) return <DraftNow />;
-  if (plan === 'free' && !project.suggestions.some((s) => s.source)) return <ProCard />;
+  // Drafting is free offline; only the scripted AI demo needs Pro. Drafting again on an
+  // analysis that already has items would duplicate them, so it is only offered when empty.
+  if (project.reports.length > 0 && project.suggestions.length === 0 && !hasItems(project))
+    return <DraftNow />;
+  // The scripted demo's suggestions have no source; they are the Pro preview.
+  const demoOnly = project.suggestions.length > 0 && !project.suggestions.some((s) => s.source);
+  if (plan === 'free' && demoOnly) return <ProCard />;
   return <CheckView />;
 }
 
@@ -368,10 +381,35 @@ function DocumentWithCard({
     () => new Set([...(highlight.soft?.passages ?? []), ...(highlight.strong?.passages ?? [])]),
     [highlight],
   );
+  // The engineer's pen shows as a coloured line under the sentence (the marks keep the colour).
+  const underlines = useMemo(() => {
+    const map = new Map<string, Underline>();
+    for (const h of project.highlights) {
+      if (h.reportId === report.id) map.set(h.passageId, PEN_TONE[h.level]);
+    }
+    return map;
+  }, [project.highlights, report.id]);
+  const penAction = usePenAction();
+  // Text selected across sentences: link them yourself, also to the pinned item.
+  const [selection, setSelection] = useState<TextSelection | null>(null);
+  const selected = (selection?.passageIds ?? [])
+    .map((id) => report.passages.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
+  const pinnedItem = pinned?.type === 'item' && findItem(project, pinned.id) ? pinned.id : null;
   return (
     <div>
-      <div className="sticky -top-5 z-10 -mx-5 mb-3 bg-surface/95 px-5 py-2 backdrop-blur">
-        {passage ? (
+      <div className="sticky -top-5 z-10 -mx-5 mb-3 space-y-2 bg-surface/95 px-5 py-2 backdrop-blur">
+        {selected.length > 0 ? (
+          <SentenceActions
+            project={project}
+            reportId={report.id}
+            passages={selected}
+            quote={selection?.quote}
+            itemId={pinnedItem}
+            onShow={(itemId) => handlers.onPin({ type: 'item', id: itemId })}
+            onClose={() => setSelection(null)}
+          />
+        ) : passage ? (
           <ul>
             <PassageCard
               project={project}
@@ -380,20 +418,39 @@ function DocumentWithCard({
               highlight={highlight}
               handlers={handlers}
             />
+            <li className="mt-1.5 flex flex-wrap justify-end gap-1.5">
+              <LinkPicker
+                project={project}
+                onPick={(itemId) =>
+                  useProjectStore.getState().linkPassages(itemId, report.id, [passage.id])
+                }
+              />
+              <NewItemMenu reportId={report.id} passageId={passage.id} text={passage.text} />
+            </li>
           </ul>
         ) : (
           <p className="text-xs text-ink-soft">
             Green: covered by your CAST analysis · orange: check · pink: missing in the diagram.
-            Click a sentence to see what the draft says about it.
+            Click a sentence to see what the draft says about it; select text across sentences to
+            link it yourself (Link to…) or make a new item.
           </p>
         )}
+        <PenBar />
       </div>
       <ReportDocument
         report={report}
         tones={tones}
         focusId={focusId}
-        onPick={(id) => handlers.onPin({ type: 'passage', id })}
-        glowIds={glowIds}
+        underlines={underlines}
+        onPick={(id) => {
+          if (penAction(report.id, [id])) return;
+          setSelection(null);
+          handlers.onPin({ type: 'passage', id });
+        }}
+        onSelect={(sel) => {
+          if (!penAction(report.id, sel.passageIds)) setSelection(sel);
+        }}
+        glowIds={selected.length > 0 ? new Set(selection?.passageIds) : glowIds}
         info={{
           has: (id) => hasSentenceInfo(project, id, report.id),
           render: (id) => (

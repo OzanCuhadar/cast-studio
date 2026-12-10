@@ -12,6 +12,7 @@ import {
   Download,
   LayoutGrid,
   Plus,
+  PanelRightOpen,
   Route,
   X,
 } from 'lucide-react';
@@ -129,6 +130,12 @@ export function Step2Page() {
   const arrowLabels = useLayoutStore((s) => s.arrowLabels);
   const setArrowLabels = useLayoutStore((s) => s.setArrowLabels);
   const showAccidentPath = useLayoutStore((s) => s.showAccidentPath);
+  const panelOpen = useLayoutStore((s) => s.step2PanelOpen);
+  const setPanelOpen = useLayoutStore((s) => s.setStep2PanelOpen);
+  // The box and arrow editor lives in the panel: selecting one opens it again.
+  useEffect(() => {
+    if (selection) setPanelOpen(true);
+  }, [selection, setPanelOpen]);
   const setShowAccidentPath = useLayoutStore((s) => s.setShowAccidentPath);
 
   // Show relations: the hovered (or selected) box, its arrows and its neighbours stay
@@ -502,6 +509,14 @@ export function Step2Page() {
               >
                 <Route /> Accident path
               </Button>
+              {!panelOpen && (
+                <Button
+                  onClick={() => setPanelOpen(true)}
+                  title="Show the panel with help and the box and arrow editor"
+                >
+                  <PanelRightOpen /> Help
+                </Button>
+              )}
               {pinnedBox ? (
                 <span className="flex items-center gap-1 rounded-full bg-focus/15 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-ink">
                   Relations of {pinnedBox.code}
@@ -540,13 +555,19 @@ export function Step2Page() {
           </Panel>
         </ReactFlow>
       </div>
-      <SidePanel
-        selection={selection}
-        onClear={() => setSelection(null)}
-        story={story}
-        activeStep={active?.n ?? null}
-        onStep={setActiveStep}
-      />
+      {panelOpen && (
+        <SidePanel
+          selection={selection}
+          onClear={() => setSelection(null)}
+          onHide={() => {
+            setSelection(null);
+            setPanelOpen(false);
+          }}
+          story={story}
+          activeStep={active?.n ?? null}
+          onStep={setActiveStep}
+        />
+      )}
     </div>
   );
 }
@@ -554,12 +575,15 @@ export function Step2Page() {
 function SidePanel({
   selection,
   onClear,
+  onHide,
   story,
   activeStep,
   onStep,
 }: {
   selection: Selection;
   onClear: () => void;
+  /** Closes the panel, so the diagram gets the whole width. */
+  onHide: () => void;
   story: OrderedAccidentPath | null;
   activeStep: number | null;
   onStep: (n: number) => void;
@@ -583,7 +607,16 @@ function SidePanel({
       max={720}
       className="space-y-5 overflow-auto bg-surface/80 p-5 backdrop-blur"
     >
-      <div>
+      <div className="relative pr-7">
+        <button
+          type="button"
+          onClick={onHide}
+          aria-label="Close this panel"
+          title="Close this panel (the Help button brings it back)"
+          className="absolute top-0 right-0 rounded-full p-1 text-ink-soft transition hover:bg-ink/5 hover:text-ink"
+        >
+          <X className="size-4" />
+        </button>
         <Eyebrow>Step 2</Eyebrow>
         <h1 className="text-lg font-bold">Safety control structure</h1>
         <p className="mt-1 text-sm text-ink-soft">
@@ -781,7 +814,7 @@ function HowItHappened({
                   isActive ? 'bg-surface ring-2 ring-focus' : 'hover:bg-surface/80'
                 }`}
               >
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber text-[11px] font-bold text-white">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber text-[11px] font-bold text-[#17181c]">
                   {s.n}
                 </span>
                 <span className="min-w-0 space-y-0.5">

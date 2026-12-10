@@ -1,10 +1,11 @@
 /**
- * The imported report(s), sentence by sentence (free). Each sentence shows which CAST
- * items use it; clicking one opens "Show in report" for that item. Any sentence can
- * become a new CAST item. More reports can be added here.
+ * The imported report(s), sentence by sentence (free). Click a sentence or select text to
+ * link it to any item or make a new one; the highlighter pen colours sentences by importance.
+ * Clicking an item code goes to the item. More reports can be added here.
  */
 import { SearchCheck } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { LintedText } from '../../components/LintedText';
 import { WORDING_STYLE } from '../../components/wordingStyle';
 import { Button, Card, Code, EmptyState, PageHeader } from '../../components/ui';
@@ -13,21 +14,29 @@ import { ACCEPTED_FILES } from '../../import/readFile';
 import { sectionOf } from '../../import/splitPassages';
 import { hasSentenceInfo } from '../../model/evidence';
 import { findItem } from '../../model/items';
+import { itemPath } from '../../model/navigation';
 import type { WordingKind } from '../../rules/blameLinter';
 import { critiqueCounts, critiqueReport } from '../../rules/reportCritique';
 import { useLayoutStore } from '../../store/layoutStore';
 import { useProject, useProjectStore } from '../../store/projectStore';
-import { useUiStore } from '../../store/uiStore';
 import { TONE_CLASS } from './documentTones';
-import type { Tone } from './documentTones';
 import { NewItemMenu } from './NewItemMenu';
 import { ReportDocument } from './PdfView';
+import type { TextSelection } from './PdfView';
+import { PenBar, PenLegend } from './PenBar';
+import { linkedUnderlines, penTones, usePenAction } from './penTools';
+import { SentenceActions } from './SentenceActions';
 import { SentenceInfo } from './SentenceInfo';
 
 export function ReportPage() {
   const project = useProject();
   const addReports = useProjectStore((s) => s.addReports);
-  const openReport = useUiStore((s) => s.openReport);
+  const navigate = useNavigate();
+  /** Item codes go to the screen where the item is edited. */
+  const openReport = (itemId: string) => {
+    const item = findItem(project, itemId);
+    if (item) navigate(itemPath(project, item.key, item.id));
+  };
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   // Report critique: the official report's blame, hindsight, single cause and weak fixes.
@@ -36,7 +45,8 @@ export function ReportPage() {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   // "Document": the report as it looks (the PDF); "Sentences": the numbered list.
   const [view, setView] = useState<'document' | 'sentences'>('document');
-  const [picked, setPicked] = useState<{ reportId: string; passageId: string } | null>(null);
+  const [picked, setPicked] = useState<({ reportId: string } & TextSelection) | null>(null);
+  const penAction = usePenAction();
   const flagged = useMemo(
     () =>
       new Map(
@@ -165,76 +175,74 @@ export function ReportPage() {
       {view === 'document' &&
         project.reports.map((report) => {
           const marks = critique ? flagged.get(report.id) : undefined;
-          const tones = new Map<string, Tone>();
-          for (const p of report.passages) {
-            if (usedBy(report.id, p.id).length > 0) tones.set(p.id, 'green');
-            else if (marks?.has(p.id)) tones.set(p.id, 'orange');
-          }
-          const passage =
-            picked?.reportId === report.id
-              ? report.passages.find((p) => p.id === picked.passageId)
-              : undefined;
+          // The engineer's pen colours; the critique's orange shows over them when it is on.
+          const tones = penTones(project, report.id);
+          if (marks) for (const id of marks.keys()) tones.set(id, 'orange');
+          const underlines = linkedUnderlines(project, report.id);
+          const pickedHere = picked?.reportId === report.id ? picked : null;
+          const passages = (pickedHere?.passageIds ?? [])
+            .map((id) => report.passages.find((p) => p.id === id))
+            .filter((p) => p !== undefined);
+          const single = passages.length === 1 ? passages[0] : undefined;
           return (
             <Card
               key={report.id}
               title={report.name}
-              description={`${report.passages.length} sentences · ${
-                report.passages.filter((p) => tones.get(p.id) === 'green').length
-              } used by the CAST analysis${report.pdf ? ` · ${report.pdf.pages} pages` : ''}`}
+              description={`${report.passages.length} sentences · ${underlines.size} used by the CAST analysis${
+                report.pdf ? ` · ${report.pdf.pages} pages` : ''
+              }`}
             >
-              <div className="sticky top-0 z-10 -mx-1 mb-3 rounded-xl border border-line bg-surface/95 px-3 py-2 backdrop-blur">
-                {passage ? (
-                  <div className="flex flex-wrap items-start gap-2 text-sm">
-                    <span className="font-mono text-xs font-bold text-ink-soft">
-                      {passage.id}
-                      {passage.page ? ` · p. ${passage.page}` : ''}
-                    </span>
-                    <span className="min-w-0 flex-[1_1_20rem]">
-                      <LintedText text={passage.text} matches={marks?.get(passage.id) ?? []} />
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1">
-                      {usedBy(report.id, passage.id).map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => openReport(item.id)}
-                          title={`${item.code} ${item.label}: show all its sentences`}
-                        >
-                          <Code>{item.code}</Code>
-                        </button>
-                      ))}
-                      <NewItemMenu
-                        reportId={report.id}
-                        passageId={passage.id}
-                        text={passage.text}
-                      />
-                      <Button variant="ghost" onClick={() => setPicked(null)}>
-                        Close
-                      </Button>
-                    </span>
-                  </div>
+              <div className="sticky top-0 z-10 -mx-1 mb-3 space-y-2 rounded-xl border border-line bg-surface/95 px-3 py-2 backdrop-blur">
+                {pickedHere && passages.length > 0 ? (
+                  <>
+                    {single && marks?.get(single.id) && (
+                      <p className="text-sm">
+                        <LintedText text={single.text} matches={marks.get(single.id) ?? []} />
+                      </p>
+                    )}
+                    <SentenceActions
+                      project={project}
+                      reportId={report.id}
+                      passages={passages}
+                      quote={pickedHere.quote}
+                      itemId={null}
+                      onShow={openReport}
+                      onClose={() => setPicked(null)}
+                    />
+                  </>
                 ) : (
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-                    <span className="inline-flex items-center gap-1">
-                      <span className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.green}`} />
-                      Used by the CAST analysis
-                    </span>
+                    <PenLegend />
                     {critique && (
                       <span className="inline-flex items-center gap-1">
                         <span className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.orange}`} />
                         Wording CAST warns about
                       </span>
                     )}
-                    <span>· Click a sentence to see its number, use it or make a new item.</span>
+                    <span>· Click a sentence or select text to link it or make a new item.</span>
                   </p>
                 )}
+                <PenBar />
               </div>
               <div className="max-h-[75vh] overflow-auto rounded-xl bg-[#eef0f5] dark:bg-[#0b0d12] p-3">
                 <ReportDocument
                   report={report}
                   tones={tones}
-                  focusId={picked?.reportId === report.id ? picked.passageId : null}
-                  onPick={(passageId) => setPicked({ reportId: report.id, passageId })}
+                  underlines={underlines}
+                  focusId={pickedHere?.passageIds[0] ?? null}
+                  glowIds={
+                    pickedHere && pickedHere.passageIds.length > 1
+                      ? new Set(pickedHere.passageIds)
+                      : undefined
+                  }
+                  onPick={(passageId) => {
+                    if (!penAction(report.id, [passageId]))
+                      setPicked({ reportId: report.id, passageIds: [passageId] });
+                  }}
+                  onSelect={(sel) => {
+                    if (!penAction(report.id, sel.passageIds))
+                      setPicked({ reportId: report.id, ...sel });
+                  }}
                   info={{
                     has: (id) => hasSentenceInfo(project, id, report.id),
                     render: (id) => (

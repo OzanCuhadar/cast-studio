@@ -15,14 +15,16 @@ import { loadPdfJs } from '../../import/readFile';
 import { passagesInSelection, selectionQuote } from '../../import/selection';
 import { sectionOf } from '../../import/splitPassages';
 import type { Report } from '../../model/schema';
-import { TONE_CLASS } from './documentTones';
-import type { Tone } from './documentTones';
+import { TONE_CLASS, UNDERLINE_CLASS } from './documentTones';
+import type { Tone, Underline } from './documentTones';
 import './pdfView.css';
 
 export interface DocumentProps {
   report: Report;
   /** Passage id → its colour; passages without one are not highlighted. */
   tones: Map<string, Tone>;
+  /** A line under sentences: used by the analysis, or the pen colour (check page). */
+  underlines?: Map<string, Underline>;
   focusId?: string | null;
   onPick?: (passageId: string) => void;
   /** Text selected across sentences: the sentences it touches, and the selected words. */
@@ -95,6 +97,7 @@ function selectHandler(report: Report, onSelect?: (s: TextSelection) => void) {
 function PdfPages({
   report,
   tones,
+  underlines,
   focusId,
   onPick,
   onSelect,
@@ -109,7 +112,7 @@ function PdfPages({
     [loaded, report.passages],
   );
   // Pages read the latest colours from here when they finish drawing.
-  const paint = useRef({ tones, focusId, glowIds });
+  const paint = useRef({ tones, underlines, focusId, glowIds });
 
   useEffect(() => {
     const el = root.current;
@@ -125,9 +128,9 @@ function PdfPages({
 
   // Colour the sentences again whenever the colours or the focus change.
   useEffect(() => {
-    paint.current = { tones, focusId, glowIds };
-    if (root.current) applyTones(root.current, tones, focusId, glowIds);
-  }, [tones, focusId, glowIds]);
+    paint.current = { tones, underlines, focusId, glowIds };
+    if (root.current) applyTones(root.current, tones, underlines, focusId, glowIds);
+  }, [tones, underlines, focusId, glowIds]);
 
   // Scroll to the focused sentence (its page first, if that page is not drawn yet).
   useEffect(() => {
@@ -159,8 +162,8 @@ function PdfPages({
             scale={width / p.width}
             anchors={anchors.get(i + 1)}
             onDrawn={(pageEl) => {
-              const { tones: t, focusId: id, glowIds: glow } = paint.current;
-              applyTones(pageEl, t, id, glow);
+              const { tones: t, underlines: u, focusId: id, glowIds: glow } = paint.current;
+              applyTones(pageEl, t, u, id, glow);
               const mark = id && pageEl.querySelector(`[data-passage="${CSS.escape(id)}"]`);
               if (mark) mark.scrollIntoView({ block: 'center' });
               root.current?.dispatchEvent(new Event(DRAWN));
@@ -175,6 +178,7 @@ function PdfPages({
 function applyTones(
   root: HTMLElement,
   tones: Map<string, Tone>,
+  underlines?: Map<string, Underline>,
   focusId?: string | null,
   glowIds?: Set<string>,
 ) {
@@ -183,6 +187,9 @@ function applyTones(
     const tone = tones.get(id);
     if (tone) el.dataset.tone = tone;
     else delete el.dataset.tone;
+    const line = underlines?.get(id);
+    if (line) el.dataset.underline = line;
+    else delete el.dataset.underline;
     if (id === focusId) el.dataset.focus = '';
     else delete el.dataset.focus;
     if (glowIds?.has(id)) el.dataset.glow = '';
@@ -288,7 +295,7 @@ function InfoLayer({
             aria-label={`What sentence ${id} is used by`}
             aria-expanded={open === id}
             onClick={() => setOpen(open === id ? null : id)}
-            className="flex size-5 items-center justify-center rounded-full bg-focus text-white shadow ring-2 ring-surface transition hover:scale-110"
+            className="flex size-5 items-center justify-center rounded-full bg-focus text-paper shadow ring-2 ring-surface transition hover:scale-110"
           >
             <Info className="size-3.5" />
           </button>
@@ -438,7 +445,16 @@ function wrapRanges(div: HTMLElement, ranges: AnchorRange[]) {
 }
 
 /** Reports without a PDF (Word, text): the text as paragraphs, sentences coloured in place. */
-function TextView({ report, tones, focusId, onPick, onSelect, glowIds, info }: DocumentProps) {
+function TextView({
+  report,
+  tones,
+  underlines,
+  focusId,
+  onPick,
+  onSelect,
+  glowIds,
+  info,
+}: DocumentProps) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusId) return;
@@ -467,12 +483,15 @@ function TextView({ report, tones, focusId, onPick, onSelect, glowIds, info }: D
               .filter((p) => sectionOf(p.id) === section)
               .map((p) => {
                 const tone = tones.get(p.id);
+                const line = underlines?.get(p.id);
                 return (
                   <span key={p.id}>
                     <span
                       data-passage={p.id}
                       title={p.id}
                       className={`cursor-pointer rounded-sm ${tone ? TONE_CLASS[tone] : ''} ${
+                        line ? UNDERLINE_CLASS[line] : ''
+                      } ${
                         focusId === p.id
                           ? 'ring-2 ring-focus'
                           : glowIds?.has(p.id)

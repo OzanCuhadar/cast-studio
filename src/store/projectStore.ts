@@ -16,6 +16,7 @@ import {
   unlinkPassage,
 } from '../model/engineerDecisions';
 import type { NewFromSentence } from '../model/engineerDecisions';
+import { setHighlights } from '../model/highlights';
 import { addComment, deleteComment, setCommentResolved } from '../model/comments';
 import {
   applySuggestion,
@@ -42,6 +43,7 @@ import {
 import { ProjectSchema } from '../model/schema';
 import type {
   CollectionKey,
+  HighlightLevel,
   LinkKind,
   NewItem,
   Project,
@@ -98,6 +100,8 @@ interface ProjectState {
     selection: { reportId: string; passageIds: string[]; text: string; quote?: string },
     componentId?: string,
   ) => string;
+  /** The highlighter pen on report sentences (null = eraser). One undo step. */
+  highlight: (reportId: string, passageIds: string[], level: HighlightLevel | null) => void;
   /** Adds imported reports to the open analysis. */
   addReports: (reports: Report[]) => void;
   addComment: (itemId: string, author: string, text: string) => void;
@@ -233,6 +237,8 @@ export const useProjectStore = create<ProjectState>()(
           commit(result.project);
           return result.itemId;
         },
+        highlight: (reportId, passageIds, level) =>
+          change((p) => setHighlights(p, reportId, passageIds, level)),
         addReports: (reports) => change((p) => ({ ...p, reports: [...p.reports, ...reports] })),
         addComment: (itemId, author, text) => change((p) => addComment(p, itemId, author, text)),
         resolveComment: (id, resolved) => change((p) => setCommentResolved(p, id, resolved)),

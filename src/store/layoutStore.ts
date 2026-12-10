@@ -33,6 +33,9 @@ interface LayoutState {
   /** Step 2: highlight the boxes and arrows that played a part in the accident. */
   showAccidentPath: boolean;
   setShowAccidentPath: (on: boolean) => void;
+  /** Step 2: the panel on the right (help, box and arrow editor) is shown. */
+  step2PanelOpen: boolean;
+  setStep2PanelOpen: (open: boolean) => void;
   /** Report page: mark blame, hindsight, single-cause and weak-fix wording in the report. */
   /** Other right-hand panels (e.g. the Step 2 help): width in px by panel name. */
   panelWidths: Record<string, number>;
@@ -53,6 +56,8 @@ export const useLayoutStore = create<LayoutState>()(
       setArrowLabels: (arrowLabels) => set({ arrowLabels }),
       showAccidentPath: false,
       setShowAccidentPath: (showAccidentPath) => set({ showAccidentPath }),
+      step2PanelOpen: true,
+      setStep2PanelOpen: (step2PanelOpen) => set({ step2PanelOpen }),
       panelWidths: {},
       setPanelWidth: (key, px) =>
         set((s) => ({ panelWidths: { ...(s.panelWidths ?? {}), [key]: px } })),

@@ -1,6 +1,7 @@
 /**
  * After a report is imported: draft the CAST analysis from it.
- * - Offline (free): our rules for official accident reports (engine/offlineDraft.ts).
+ * - Offline (free): our rules for official accident reports (engine/offlineDraft.ts). Hidden
+ *   with offline={false}, when the engineer chose "analyze with AI" on Home.
  * - Claude (Pro): Claude reads the whole report with the engineer's own API key. The price
  *   is shown first; nothing is sent before the engineer clicks "Run with Claude".
  * Both give the same kind of draft: items, the control structure diagram, evidence links to
@@ -22,9 +23,12 @@ export function DraftChooser({
   onDone,
   onSkip,
   skipLabel = 'Just import',
+  offline = true,
 }: {
   /** The analysis with the imported report(s). */
   project: Project;
+  /** Offer the free offline draft. False when the engineer chose to analyze with AI. */
+  offline?: boolean;
   onDone: (drafted: Project) => void;
   onSkip?: () => void;
   skipLabel?: string;
@@ -86,26 +90,28 @@ export function DraftChooser({
       )}
 
       <div className="grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => onDone(draftOffline(project))}
-          className="rounded-xl border border-line p-3 text-left transition hover:border-ink"
-        >
-          <span className="flex items-center gap-1.5 text-sm font-semibold">
-            <Wand2 className="size-4" /> Draft offline
-          </span>
-          <span className="mt-1 block text-xs text-ink-soft">
-            Free. Our rules for official reports (NTSB, BFU …) find the organisations, people,
-            automation, findings and recommendations. Nothing leaves your computer.
-          </span>
-        </button>
+        {offline && (
+          <button
+            type="button"
+            onClick={() => onDone(draftOffline(project))}
+            className="rounded-xl border border-line p-3 text-left transition hover:border-ink"
+          >
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <Wand2 className="size-4" /> Draft offline
+            </span>
+            <span className="mt-1 block text-xs text-ink-soft">
+              Free. Our rules for official reports (NTSB, BFU …) find the organisations, people,
+              automation, findings and recommendations. Nothing leaves your computer.
+            </span>
+          </button>
+        )}
         <button
           type="button"
           aria-pressed={open === 'api'}
           onClick={() => setOpen((v) => (v === 'api' ? null : 'api'))}
           className={`rounded-xl border p-3 text-left transition hover:border-ink ${
-            open === 'api' ? 'border-accent ring-2 ring-accent/30' : 'border-line'
-          }`}
+            offline ? '' : 'sm:col-span-2'
+          } ${open === 'api' ? 'border-accent ring-2 ring-accent/30' : 'border-line'}`}
         >
           <span className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="size-4 text-accent" /> Draft with Claude

@@ -1,10 +1,15 @@
 /**
  * "Import accident report".
  * - Your own files: read in the browser (nothing is uploaded) and split into numbered
- *   sentences. Then the CAST is drafted from them (offline rules for free, or Claude with
- *   the engineer's own key) and the check page opens; or the report is just imported.
+ *   sentences. Then, by mode (Home's "Start CAST" choices):
+ *   - "manual" (free): the engineer highlights and links the sentences themselves (Step 1
+ *     with the report panel open), or our offline rules draft the CAST.
+ *   - "ai" (Pro): Claude drafts the CAST (own API key, or copy & paste in a claude.ai chat).
+ *   - none: every way to draft, offline rules included.
+ *   A draft opens the check page.
  * - The sample report: the AI analysis demo (scripted, see examples/sampleReport.ts).
  * - The Tempe crash: a real NTSB report with a recorded Claude draft (examples/tempeExample.ts).
+ * Both examples are offered only when drafting with AI is the point (not in "manual").
  * With target "current" the reports are added to the open analysis instead (free), and the
  * report panel opens so the engineer can highlight and link sentences themselves.
  */
@@ -17,6 +22,7 @@ import { readReports } from '../../import/importFiles';
 import { ACCEPTED_FILES } from '../../import/readFile';
 import { createEmptyProject } from '../../model/operations';
 import type { Project } from '../../model/schema';
+import { draftOffline } from '../../engine/applyDraft';
 import { DraftChooser } from './DraftChooser';
 import { useProjectStore } from '../../store/projectStore';
 import { useUiStore } from '../../store/uiStore';
@@ -51,10 +57,13 @@ type Run = { kind: 'files' | 'demo' | 'tempe'; names: string[]; step: number; er
 export function ImportReportDialog({
   onClose,
   target = 'new',
+  mode,
 }: {
   onClose: () => void;
   /** "new": a new analysis from the report (Home). "current": add it to the open analysis. */
   target?: 'new' | 'current';
+  /** With target "new": what happens after the files are read (see above). */
+  mode?: 'manual' | 'ai';
 }) {
   const openProject = useProjectStore((s) => s.openProject);
   const addReports = useProjectStore((s) => s.addReports);
@@ -149,7 +158,11 @@ export function ImportReportDialog({
     >
       <div className="w-full max-w-lg rounded-2xl bg-surface p-6 shadow-2xl">
         <h2 id="import-title" className="text-lg font-bold">
-          Import accident report
+          {mode === 'manual'
+            ? 'Import document and start CAST'
+            : mode === 'ai'
+              ? 'Import document and analyze with AI'
+              : 'Import accident report'}
         </h2>
 
         {added ? (
@@ -175,6 +188,42 @@ export function ImportReportDialog({
               </Button>
             </div>
           </div>
+        ) : imported && mode === 'manual' ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm font-semibold">
+              ✓ {imported.reports.map((r) => r.name).join(', ')}
+              {imported.reports[0]?.pdf && ` · ${imported.reports[0].pdf.pages} pages`}
+            </p>
+            <p className="text-sm text-ink-soft">
+              The report opens on the right of Step 1. Click a sentence or select text, then use
+              “Link to…” to connect it to a box, arrow, hazard or any other item, or “+ New item…”
+              to create one from it. Or let our rules for official reports (NTSB, BFU …) draft the
+              CAST for you to check; nothing leaves your computer.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" className="mr-auto" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  openProject(draftOffline(imported));
+                  navigate('/check');
+                }}
+              >
+                Draft with rules (free)
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  openProject(imported);
+                  browseReport();
+                  navigate('/step/1');
+                }}
+              >
+                Start highlighting →
+              </Button>
+            </div>
+          </div>
         ) : imported ? (
           <div className="mt-3">
             <p className="mb-3 text-sm font-semibold">
@@ -183,6 +232,7 @@ export function ImportReportDialog({
             </p>
             <DraftChooser
               project={imported}
+              offline={mode !== 'ai'}
               onDone={(drafted) => {
                 openProject(drafted);
                 navigate('/check');
@@ -198,6 +248,8 @@ export function ImportReportDialog({
             <p className="mt-2 text-sm text-ink-soft">
               Choose one or more report files (PDF, Word .docx or text). They are read in your
               browser, split into numbered sentences, and nothing is uploaded. Free for everyone.
+              {mode === 'ai' &&
+                ' Then Claude drafts the CAST from them, with your own Anthropic API key or in a claude.ai chat.'}
             </p>
             {run?.error && (
               <p
@@ -233,7 +285,7 @@ export function ImportReportDialog({
               }}
             />
 
-            {target === 'new' && (
+            {target === 'new' && mode !== 'manual' && (
               <>
                 <div className="mt-6 rounded-xl border border-line bg-mist/50 p-3">
                   <div className="flex items-center gap-2">
@@ -278,7 +330,7 @@ export function ImportReportDialog({
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                         done
-                          ? 'bg-ok text-white'
+                          ? 'bg-ok text-paper'
                           : active
                             ? 'animate-pulse bg-brand text-white'
                             : 'bg-ink/5 text-ink-soft'

@@ -36,6 +36,9 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { JumpBanner } from './JumpBanner';
 import { UndoRedo } from './UndoRedo';
 
+/** Pages that show the report themselves: no second report in the side panel there. */
+const OWN_REPORT_PAGES = ['/report', '/check', '/print'];
+
 const STEPS: { step: CastStep; title: string }[] = [
   { step: 1, title: 'Basic information' },
   { step: 2, title: 'Control structure' },
@@ -61,6 +64,11 @@ export function Layout() {
   const initFiles = useFileStore((s) => s.init);
   const reportOpen = useUiStore((s) => s.reportOpen);
   const toggleReport = useUiStore((s) => s.toggleReport);
+  const ownReport = OWN_REPORT_PAGES.includes(location.pathname);
+  const ownReportRef = useRef(ownReport);
+  useEffect(() => {
+    ownReportRef.current = ownReport;
+  }, [ownReport]);
 
   // Load Recent files and the current file's handle once.
   useEffect(() => {
@@ -100,7 +108,7 @@ export function Layout() {
         target.closest('input, textarea, select, [contenteditable="true"]')
       )
         return;
-      if (!useProjectStore.getState().project) return;
+      if (!useProjectStore.getState().project || ownReportRef.current) return;
       e.preventDefault();
       useUiStore.getState().toggleReport();
     };
@@ -211,15 +219,24 @@ export function Layout() {
             <button
               type="button"
               onClick={toggleReport}
-              aria-pressed={reportOpen}
-              title={open ? 'Show the report on the right (R)' : 'Report panel (R)'}
+              disabled={ownReport}
+              aria-pressed={reportOpen && !ownReport}
+              title={
+                ownReport
+                  ? 'The report is open on this page'
+                  : open
+                    ? 'Show the report on the right (R)'
+                    : 'Report panel (R)'
+              }
               aria-label={open ? undefined : 'Report panel'}
               className={`flex w-full items-center gap-2.5 rounded-xl text-sm transition ${
                 open ? 'px-2.5 py-2' : 'justify-center p-2'
               } ${
-                reportOpen
-                  ? 'bg-surface font-semibold text-ink ring-1 ring-line'
-                  : 'text-ink-soft hover:bg-surface/70 hover:text-ink'
+                ownReport
+                  ? 'cursor-default text-ink-soft/50'
+                  : reportOpen
+                    ? 'bg-surface font-semibold text-ink ring-1 ring-line'
+                    : 'text-ink-soft hover:bg-surface/70 hover:text-ink'
               }`}
             >
               <span className="flex size-6 shrink-0 items-center justify-center">
@@ -282,7 +299,7 @@ export function Layout() {
               <div className="flex gap-1.5">
                 <button
                   type="button"
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/85"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-paper shadow-sm transition hover:bg-ink/85"
                   onClick={() => void runSave(save)}
                   title={
                     current?.projectId === project.id
@@ -310,7 +327,7 @@ export function Layout() {
             >
               <Save size={17} />
               {unsaved && (
-                <span className="absolute top-1 right-1 size-2 rounded-full bg-pink ring-2 ring-white" />
+                <span className="absolute top-1 right-1 size-2 rounded-full bg-pink ring-2 ring-surface" />
               )}
             </RailButton>
           )}
@@ -347,7 +364,7 @@ export function Layout() {
         <JumpBanner />
         <Outlet />
       </main>
-      <ReportSidePanel />
+      {!ownReport && <ReportSidePanel />}
     </div>
   );
 }
@@ -411,10 +428,10 @@ function NavItem({
                 {count}
               </span>
             ) : (
-              <span className="absolute top-1 right-1 size-2 rounded-full bg-badge ring-2 ring-white" />
+              <span className="absolute top-1 right-1 size-2 rounded-full bg-badge ring-2 ring-surface" />
             ))}
           {open && count === 0 && badge !== undefined && (
-            <span className="min-w-5 rounded-full bg-badge-soft px-1.5 text-center text-xs font-bold text-[#4a5bc4] dark:text-[#aab6f8]">
+            <span className="min-w-5 rounded-full bg-badge-soft px-1.5 text-center text-xs font-bold text-badge-text">
               {badge}
             </span>
           )}

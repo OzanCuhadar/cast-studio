@@ -13,7 +13,7 @@ import { SIDE_PANEL_MAX, SIDE_PANEL_MIN, useLayoutStore } from '../../store/layo
 import { rankPassages } from '../../engine/relevance';
 import type { RankedPassage, RelevanceLevel } from '../../engine/relevance';
 import { hasSentenceInfo } from '../../model/evidence';
-import { describeItem, findItem } from '../../model/items';
+import { findItem } from '../../model/items';
 import type { Project } from '../../model/schema';
 import { ImportReportDialog } from '../import/ImportReportDialog';
 import { useProjectStore } from '../../store/projectStore';
@@ -25,8 +25,9 @@ import { LEVEL_STYLE, LEVELS } from './levelStyles';
 import { ReportDocument } from './PdfView';
 import type { TextSelection } from './PdfView';
 import { SentenceInfo } from './SentenceInfo';
-import { NewItemMenu } from './NewItemMenu';
-import { LinkPicker } from './LinkPicker';
+import { SentenceActions } from './SentenceActions';
+import { PenBar, PenLegend } from './PenBar';
+import { linkedUnderlines, penTones, usePenAction } from './penTools';
 
 /** Rendered by the Layout next to every page; shows nothing while closed. */
 export function ReportSidePanel() {
@@ -311,21 +312,23 @@ function FullReportView({
   );
   const openReport = useUiStore((s) => s.openReport);
   const report = project.reports[reportIndex] ?? project.reports[0];
+  const penAction = usePenAction();
+  // For one item: its ranked sentences. Reading the whole report: the engineer's pen colours,
+  // and a green line under every sentence the analysis uses.
   const tones = useMemo(() => {
+    if (!report) return new Map<string, Tone>();
+    if (!itemId) return penTones(project, report.id);
     const map = new Map<string, Tone>();
-    if (itemId) {
-      for (const r of ranked) {
-        const tone = LEVEL_TONE[r.level];
-        if (tone && r.reportId === report?.id) map.set(r.passage.id, tone);
-      }
-    } else {
-      // Reading the whole report: every sentence that something in the analysis uses is green.
-      for (const e of project.evidence) {
-        if (e.reportId === report?.id && e.status === 'accepted') map.set(e.passageId, 'green');
-      }
+    for (const r of ranked) {
+      const tone = LEVEL_TONE[r.level];
+      if (tone && r.reportId === report.id) map.set(r.passage.id, tone);
     }
     return map;
-  }, [ranked, report?.id, itemId, project.evidence]);
+  }, [ranked, report, itemId, project]);
+  const underlines = useMemo(
+    () => (report && !itemId ? linkedUnderlines(project, report.id) : undefined),
+    [project, report, itemId],
+  );
   const selectedIds = useMemo(() => selection?.passageIds ?? [], [selection]);
   // Several picked sentences glow purple; a single one gets the focus outline instead.
   const glowIds = useMemo(
@@ -364,7 +367,7 @@ function FullReportView({
           </div>
         )}
         {picked.length > 0 ? (
-          <SentenceBar
+          <SentenceActions
             project={project}
             reportId={report.id}
             passages={picked}
@@ -391,22 +394,25 @@ function FullReportView({
                 </span>
               ))
             ) : (
-              <span className="inline-flex items-center gap-1">
-                <span className={`inline-block h-3 w-5 rounded-sm ${TONE_CLASS.green}`} />
-                Used by the analysis
-              </span>
+              <PenLegend />
             )}
             <span>· Click a sentence or select text to use it.</span>
           </p>
         )}
+        <PenBar className="mt-2" />
       </div>
       <ReportDocument
         report={report}
         tones={tones}
+        underlines={underlines}
         focusId={selectedIds[0] ?? null}
         glowIds={glowIds}
-        onPick={(id) => pick({ passageIds: [id] })}
-        onSelect={pick}
+        onPick={(id) => {
+          if (!penAction(report.id, [id])) pick({ passageIds: [id] });
+        }}
+        onSelect={(sel) => {
+          if (!penAction(report.id, sel.passageIds)) pick(sel);
+        }}
         info={{
           has: (id) => hasSentenceInfo(project, id, report.id),
           render: (id) => (
@@ -419,153 +425,6 @@ function FullReportView({
           ),
         }}
       />
-    </div>
-  );
-}
-
-/** The picked sentence(s) of the full report, with what the engineer can do with them. */
-function SentenceBar({
-  project,
-  reportId,
-  passages,
-  quote,
-  rank,
-  itemId,
-  componentId,
-  onShow,
-  onClose,
-}: {
-  project: Project;
-  reportId: string;
-  passages: { id: string; text: string; page?: number }[];
-  quote?: string;
-  rank?: RankedPassage;
-  itemId: string | null;
-  componentId?: string;
-  onShow: (itemId: string) => void;
-  onClose: () => void;
-}) {
-  const markNotRelevant = useProjectStore((s) => s.markNotRelevant);
-  const unlink = useProjectStore((s) => s.unlinkPassage);
-  const link = useProjectStore((s) => s.linkPassages);
-  const ids = passages.map((p) => p.id);
-  const first = passages[0]!;
-  const single = passages.length === 1;
-  const level = single ? rank?.level : undefined;
-  const style = level ? LEVEL_STYLE[level] : undefined;
-  const text = passages.map((p) => p.text).join(' ');
-  const target = itemId ? findItem(project, itemId) : undefined;
-  // What these sentences are linked to now (the engineer's or the AI's accepted links).
-  const linked = [
-    ...new Set(
-      project.evidence
-        .filter(
-          (e) => e.reportId === reportId && ids.includes(e.passageId) && e.status === 'accepted',
-        )
-        .map((e) => e.itemId),
-    ),
-  ]
-    .map((id) => describeItem(project, id))
-    .filter((d) => d !== undefined);
-  const unlinkAll = (id: string) =>
-    ids.forEach((passageId) => unlink({ itemId: id, reportId, passageId }));
-  const targetLinked = target ? linked.some((d) => d.id === target.id) : false;
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-start gap-2">
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold ${
-            style ? style.chip : 'bg-ink/5 text-ink-soft'
-          }`}
-        >
-          {single ? first.id : `${first.id}–${passages[passages.length - 1]!.id}`} {style?.icon}
-        </span>
-        <p className="line-clamp-3 flex-1 text-xs leading-relaxed">
-          {quote ? (
-            <>
-              <span className="font-semibold">“{quote}”</span>
-              <span className="text-ink-soft"> · in {passages.length} sentence(s)</span>
-            </>
-          ) : (
-            text
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close this selection"
-          className="shrink-0 rounded-full p-0.5 text-ink-soft hover:bg-ink/5"
-        >
-          <X className="size-3.5" />
-        </button>
-      </div>
-      {linked.length > 0 && (
-        <ul className="flex flex-wrap gap-1" aria-label="Linked to">
-          {linked.map((d) => (
-            <li
-              key={d.id}
-              className="inline-flex items-center rounded-full bg-ok-bg text-xs font-semibold text-ok"
-            >
-              <button
-                type="button"
-                onClick={() => onShow(d.id)}
-                title={`${d.type}${d.kind ? ` · ${d.kind}` : ''}: ${d.text}`}
-                className="rounded-l-full py-0.5 pl-2 hover:underline"
-              >
-                {d.code}
-              </button>
-              <button
-                type="button"
-                onClick={() => unlinkAll(d.id)}
-                aria-label={`Unlink ${d.code}`}
-                title="Unlink"
-                className="rounded-r-full px-1.5 py-0.5 hover:bg-ok/15"
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-auto text-xs font-semibold">
-          {style ? `${style.icon} ${style.word}` : linked.length > 0 ? 'Linked' : 'Not linked'}
-          {single && first.page ? (
-            <span className="font-normal text-ink-soft"> · page {first.page}</span>
-          ) : null}
-        </span>
-        {target && single && level === 'notRelevant' && (
-          <Button variant="ghost" onClick={() => unlinkAll(target.id)}>
-            Undo
-          </Button>
-        )}
-        {target && single && (level === 'maybe' || level === 'mentioned') && (
-          <Button
-            variant="ghost"
-            onClick={() => markNotRelevant({ itemId: target.id, reportId, passageId: first.id })}
-          >
-            Not relevant
-          </Button>
-        )}
-        {target && !targetLinked && (
-          <Button variant="primary" onClick={() => link(target.id, reportId, ids, quote)}>
-            ✓ Link to {target.code}
-          </Button>
-        )}
-        <LinkPicker
-          project={project}
-          exclude={targetLinked ? null : target?.id}
-          onPick={(id) => link(id, reportId, ids, quote)}
-        />
-        <NewItemMenu
-          reportId={reportId}
-          passageIds={ids}
-          text={text}
-          quote={quote}
-          componentId={componentId}
-        />
-      </div>
     </div>
   );
 }

@@ -84,20 +84,56 @@
   background: rgb(93 98 114 / 0.14);
 }
 
+/* The engineer's highlighter pen. */
+.pdf-hl[data-tone='pen-high'] {
+  background: rgb(244 63 94 / 0.34);
+}
+
+.pdf-hl[data-tone='pen-medium'] {
+  background: rgb(245 165 36 / 0.4);
+}
+
+.pdf-hl[data-tone='pen-low'] {
+  background: rgb(120 140 170 / 0.28);
+}
+
+/* A line under the sentence: green = used by the analysis, or the pen colour (check page). */
+.pdf-hl[data-underline] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 2px;
+}
+
+.pdf-hl[data-underline='linked'] {
+  text-decoration-color: rgb(52 195 168);
+}
+
+.pdf-hl[data-underline='pen-high'] {
+  text-decoration-color: rgb(244 63 94);
+}
+
+.pdf-hl[data-underline='pen-medium'] {
+  text-decoration-color: rgb(245 165 36);
+}
+
+.pdf-hl[data-underline='pen-low'] {
+  text-decoration-color: rgb(120 140 170);
+}
+
 .pdf-hl:hover {
   box-shadow: 0 0 0 1px rgb(182 109 242 / 0.7);
 }
 
 .pdf-hl[data-focus] {
-  box-shadow: 0 0 0 2px #b66df2;
+  box-shadow: 0 0 0 2px var(--color-focus);
   background-color: rgb(182 109 242 / 0.25);
 }
 
 /* Linked to what the engineer points at (check page). */
 .pdf-hl[data-glow] {
-  box-shadow: 0 0 0 1.5px #b66df2;
+  box-shadow: 0 0 0 1.5px var(--color-focus);
 }
 
 .pdf-hl[data-tone][data-focus] {
-  box-shadow: 0 0 0 2px #b66df2;
+  box-shadow: 0 0 0 2px var(--color-focus);
 }
