@@ -3,9 +3,9 @@ import { Check, Sparkles } from 'lucide-react';
 
 const FREE_FEATURES = [
   'All five CAST steps with guiding questions and live gap checks',
-  'Control structure editor: control, feedback, coordination and disturbance arrows',
+  'Control structure editor: control actions, feedback, coordination and disturbances',
   'Import PDF, Word or text reports; “Show in report” for every item',
-  'Highlight report sentences yourself and link them to boxes, arrows, hazards …',
+  'Highlight report sentences yourself and link them to components, control actions, hazards …',
   'Traceability from each loss to its recommendations',
   'Export: Markdown, Word, PDF, CSV of actions, diagram PNG',
   'Review comments saved in the file',

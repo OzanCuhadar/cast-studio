@@ -22,6 +22,7 @@ import {
 } from '../../model/trace';
 import type { ChainRow, TraceNode } from '../../model/trace';
 import { useProject } from '../../store/projectStore';
+import { plural } from '../../model/labels';
 
 const KIND_WORD: Record<TraceNode['key'], string> = {
   losses: 'Loss',
@@ -31,8 +32,8 @@ const KIND_WORD: Record<TraceNode['key'], string> = {
   systemicFactors: 'Systemic factor',
   recommendations: 'Recommendation',
   events: 'Event',
-  components: 'Box',
-  links: 'Arrow',
+  components: 'Component',
+  links: 'Control link',
   questions: 'Question',
   assumptions: 'Assumption',
 };
@@ -53,11 +54,11 @@ export function TracePage() {
     <div className="mx-auto max-w-5xl space-y-5 p-8">
       <PageHeader
         step="Traceability"
-        title="From each loss to its fixes"
-        description={`Follow every loss down through its hazards, constraints, findings and systemic factors to the recommendations that fix it. ${
+        title="From each loss to its recommendations"
+        description={`Follow every loss down through its hazards, constraints, findings and systemic factors to the recommendations that address it. ${
           breaks === 0
             ? 'The chain has no breaks.'
-            : `${breaks} break(s) in the chain are marked “! Missing”.`
+            : `${plural(breaks, 'break')} in the chain ${breaks === 1 ? 'is' : 'are'} marked “! Missing”.`
         }`}
       />
       {tree.length > 0 && (
@@ -86,7 +87,7 @@ export function TracePage() {
             <>
               <p className="mr-auto text-xs text-ink-soft">
                 One row per path: loss → hazard → the safety constraint that was not enforced → the
-                box and finding that show how → systemic flaw → fix.
+                component and finding that show how → systemic factor → recommendation.
               </p>
               <Button
                 variant="ghost"

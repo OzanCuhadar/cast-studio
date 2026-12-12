@@ -11,11 +11,11 @@ describe('wordBlocks', () => {
 
   it('has a section for every CAST step and the gaps', () => {
     expect(headings).toEqual([
-      '1 Basic information',
-      '2 Safety control structure',
-      '3 Component analysis',
-      '4 Systemic factors',
-      '5 Improvement program',
+      '1 Assemble basic information',
+      '2 Model the safety control structure',
+      '3 Analyze each component in the loss',
+      '4 Identify control structure flaws',
+      '5 Create an improvement program',
       'Loss chain',
       'Open gaps',
     ]);
@@ -37,7 +37,9 @@ describe('wordBlocks', () => {
   });
 
   it('has a belief gaps table under component analysis', () => {
-    const i = blocks.findIndex((x) => x.kind === 'h3' && x.text === 'Belief gaps');
+    const i = blocks.findIndex(
+      (x) => x.kind === 'h3' && x.text === 'Process model flaws: overview',
+    );
     expect(i).toBeGreaterThan(0);
     const table = blocks[i + 1];
     expect(table?.kind === 'table' && table.rows[0]?.[4]).toBe('FB-2');

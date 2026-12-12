@@ -126,7 +126,7 @@ export function checkProject(project: Project): Gap[] {
         step: 2,
         severity: 'missing',
         itemId: link.id,
-        message: `${link.code}: ${itemLabel(from)} is the environment, so it can only disturb, not send a ${LINK_KIND_LABEL[link.kind].toLowerCase()}. Change the arrow to Disturbance.`,
+        message: `${link.code}: ${itemLabel(from)} is the environment, so it can only disturb, not send a ${LINK_KIND_LABEL[link.kind].toLowerCase()}. Change its type to Disturbance.`,
       });
     }
     if (to.kind === 'environment') {
@@ -135,7 +135,7 @@ export function checkProject(project: Project): Gap[] {
         step: 2,
         severity: 'missing',
         itemId: link.id,
-        message: `${link.code}: nothing in the system controls the environment (${itemLabel(to)}). If you can control it, it is part of the system: change the box type.`,
+        message: `${link.code}: nothing in the system controls the environment (${itemLabel(to)}). If you can control it, it is part of the system: change the component type.`,
       });
     }
     if (
@@ -165,8 +165,8 @@ export function checkProject(project: Project): Gap[] {
         severity: 'check',
         itemId: link.id,
         message: text
-          ? `${link.code} repeats ${first} (same boxes, same text).`
-          : `${link.code} and ${first} are both empty on the same arrow: fill them in or delete one.`,
+          ? `${link.code} repeats ${first} (same components, same text).`
+          : `${link.code} and ${first} are both empty between the same components: fill them in or delete one.`,
       });
     } else seen.set(key, link.code);
   }
@@ -203,7 +203,7 @@ export function checkProject(project: Project): Gap[] {
         step: 2,
         severity: 'check',
         itemId: target.id,
-        message: `${pairs.join(', ')} both control ${itemLabel(target)}, but nothing coordinates them. If they did coordinate, add a coordination arrow; if not, that may be a flaw.`,
+        message: `${pairs.join(', ')} both control ${itemLabel(target)}, but nothing coordinates them. If they did coordinate, add a coordination link; if not, that may be a systemic factor.`,
       });
     }
   }
@@ -303,7 +303,7 @@ export function checkProject(project: Project): Gap[] {
         step: 5,
         severity: 'check',
         itemId: finding.id,
-        message: `${itemLabel(finding)} has no recommendation that fixes it.`,
+        message: `${itemLabel(finding)} has no recommendation that addresses it.`,
       });
     }
   }
@@ -314,7 +314,7 @@ export function checkProject(project: Project): Gap[] {
         step: 5,
         severity: 'missing',
         itemId: recommendation.id,
-        message: `${itemLabel(recommendation)} does not say which finding it fixes.`,
+        message: `${itemLabel(recommendation)} does not say which finding it addresses.`,
       });
     }
   }
@@ -330,7 +330,7 @@ export function checkProject(project: Project): Gap[] {
       step: 5,
       severity: 'check',
       message:
-        'Only weak fixes: every recommendation is a procedure or training. Can the design change (eliminate the hazard or add an engineering control)?',
+        'Only weak recommendations: every recommendation is a procedure or training. Can the design change (eliminate the hazard or add an engineering control)?',
     });
   }
 
@@ -350,7 +350,7 @@ export function checkProject(project: Project): Gap[] {
       step: 5,
       severity: 'check',
       message:
-        'Every recommendation fixes an operator or a piece of equipment. Add one for a higher level (management, company, regulator) or for a systemic factor.',
+        'Every recommendation addresses an operator or a piece of equipment. Add one for a higher level (management, company, regulator) or for a systemic factor.',
     });
   }
 

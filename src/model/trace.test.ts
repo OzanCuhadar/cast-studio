@@ -57,7 +57,7 @@ describe('buildTraceTree', () => {
   it('flags a finding that needs a fix but has none', () => {
     const project = createWaterTankExample();
     const tree2 = buildTraceTree({ ...project, recommendations: [] });
-    expect(find(tree2, 'F-1')?.breaks).toEqual(['No recommendation fixes this']);
+    expect(find(tree2, 'F-1')?.breaks).toEqual(['No recommendation addresses this']);
     expect(find(tree2, 'F-2')?.breaks).toEqual([]); // a responsibility needs no fix
   });
 });

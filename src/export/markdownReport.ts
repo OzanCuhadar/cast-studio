@@ -20,6 +20,7 @@ import {
 import { findItem } from '../model/items';
 import type { ControlLink, FindingCategory, LinkKind, Project } from '../model/schema';
 import { checkProject } from '../rules/completeness';
+import { STEP_NAMES } from '../model/labels';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -85,7 +86,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   );
 
   // ---- Step 1 ----
-  push('## 1 Basic information', '');
+  push(`## 1 ${STEP_NAMES[1].full}`, '');
   if (system.name) push(`**System:** ${system.name}  `);
   if (system.boundary) push(`**Boundary:** ${system.boundary}  `);
   if (system.description) push(`**What happened:** ${system.description}`);
@@ -98,7 +99,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
     push(`- **${h.code}** ${h.text}${to}${sources(project, h.id)}`);
   }
   if (project.hazards.length === 0) push('_None yet._');
-  push('', '### System safety constraints', '');
+  push('', '### Safety constraints', '');
   for (const c of project.constraints) {
     const to = c.hazardIds.length > 0 ? ` → prevents ${codes(project, c.hazardIds)}` : '';
     push(`- **${c.code}** ${c.text}${to}${sources(project, c.id)}`);
@@ -126,7 +127,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   }
 
   // ---- Step 2 ----
-  push('', '## 2 Safety control structure', '');
+  push('', `## 2 ${STEP_NAMES[2].full}`, '');
   if (project.components.length > 0) {
     push('```mermaid', mermaidDiagram(project), '```', '');
     push(
@@ -148,7 +149,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   } else if (project.components.length === 0) push('_No control structure yet._');
 
   // ---- Step 3 ----
-  push('', '## 3 Component analysis');
+  push('', `## 3 ${STEP_NAMES[3].full}`);
   for (const c of project.components) {
     push('', `### ${c.code} ${c.name || 'Unnamed'} (${COMPONENT_KIND_LABEL[c.kind]})`);
     const findings = project.findings.filter((f) => f.componentId === c.id);
@@ -177,9 +178,9 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   if (gapsInBelief.length > 0) {
     push(
       '',
-      '### Belief gaps',
+      '### Process model flaws: overview',
       '',
-      '| Box | Finding | It believed | But actually | Feedback that should have told it |',
+      '| Component | Finding | It believed | But actually | Feedback that should have told it |',
       '|---|---|---|---|---|',
     );
     for (const g of gapsInBelief) {
@@ -190,7 +191,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   }
 
   // ---- Step 4 ----
-  push('', '## 4 Systemic factors', '');
+  push('', `## 4 ${STEP_NAMES[4].full}`, '');
   for (const s of project.systemicFactors) {
     const shown = s.findingIds.length > 0 ? ` — shown by ${codes(project, s.findingIds)}` : '';
     const involves = s.involvedIds.length > 0 ? ` — involves ${codes(project, s.involvedIds)}` : '';
@@ -215,10 +216,10 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   }
 
   // ---- Step 5 ----
-  push('', '## 5 Improvement program', '');
+  push('', `## 5 ${STEP_NAMES[5].full}`, '');
   if (project.recommendations.length > 0) {
     push(
-      '| Code | Recommendation | Fixes | Strength | Priority | Owner | Status | Due | Could create new hazards | Leading indicator |',
+      '| Code | Recommendation | Addresses | Strength | Priority | Owner | Status | Due | Could create new hazards | Leading indicator |',
       '|---|---|---|---|---|---|---|---|---|---|',
     );
     for (const r of project.recommendations) {

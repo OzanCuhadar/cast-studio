@@ -8,13 +8,17 @@ import { PlanComparison } from '../../components/PlanComparison';
 import { RecentFilesCard } from './RecentFilesCard';
 import { StartCastDialog } from './StartCastDialog';
 import { useProjectStore } from '../../store/projectStore';
+import { STEP_NAMES } from '../../model/labels';
 
 const STEPS = [
-  ['Basic information', 'Losses, hazards, safety constraints and a timeline of facts.'],
-  ['Control structure', 'Draw who controls whom, with control actions and feedback.'],
-  ['Component analysis', 'For each box: responsibilities, wrong beliefs and context.'],
-  ['Systemic flaws', 'Problems across the whole system, such as missing communication.'],
-  ['Improvements', 'Recommendations, each linked to the problem it fixes.'],
+  [STEP_NAMES[1].full, 'Losses, hazards, safety constraints and a timeline of facts.'],
+  [STEP_NAMES[2].full, 'Draw who controls whom, with control actions and feedback.'],
+  [STEP_NAMES[3].full, 'For each component: responsibilities, process model flaws and context.'],
+  [STEP_NAMES[4].full, 'Systemic factors across the whole system, such as missing communication.'],
+  [
+    STEP_NAMES[5].full,
+    'Recommendations, each linked to the finding or systemic factor it addresses.',
+  ],
 ];
 
 export function HomePage() {
@@ -141,7 +145,7 @@ export function HomePage() {
         <div className="md:col-span-2">
           <Card
             title="Start from a template"
-            description="A ready-made control structure for a common kind of accident. Adapt the boxes and arrows, then add losses, hazards and findings."
+            description="A ready-made control structure for a common kind of accident. Adapt the components, control actions and feedback, then add losses, hazards and findings."
           >
             <div className="grid gap-2 sm:grid-cols-3">
               {TEMPLATES.map((t) => (

@@ -617,7 +617,7 @@ const TITLE: Record<WordingKind, string> = {
   rootCause: 'Single-cause wording',
   blame: 'Blame wording',
   hindsight: 'Hindsight wording',
-  weakFix: 'Weak fix',
+  weakFix: 'Weak recommendation',
 };
 
 export function critiqueOf(report: Report): Draft['critique'] {

@@ -15,14 +15,11 @@ import { checkProject } from '../../rules/completeness';
 import type { CastStep } from '../../rules/completeness';
 import { readiness } from '../../rules/readiness';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { plural, STEP_NAMES } from '../../model/labels';
 
-const STEP_TITLES: Record<CastStep, string> = {
-  1: 'Basic information',
-  2: 'Control structure',
-  3: 'Component analysis',
-  4: 'Systemic flaws',
-  5: 'Improvements',
-};
+const STEP_TITLES = Object.fromEntries(
+  Object.entries(STEP_NAMES).map(([step, name]) => [step, name.full]),
+) as Record<CastStep, string>;
 
 export function ReviewPage() {
   const project = useProject();
@@ -56,7 +53,7 @@ export function ReviewPage() {
       <PageHeader
         step="Review & export"
         title="Check the analysis, then export the report"
-        description={`${gaps.length} gap(s) found: ${missing} missing, ${gaps.length - missing} to check. “Missing” means CAST clearly needs something here; “Check” means it is probably incomplete.`}
+        description={`${plural(gaps.length, 'gap')} found: ${missing} missing, ${gaps.length - missing} to check. “Missing” means CAST clearly needs something here; “Check” means it is probably incomplete.`}
       />
       <Card
         title="Export the CAST report"
@@ -171,7 +168,9 @@ function ReadinessCard({ blameCount }: { blameCount: number }) {
       </div>
       {blameCount > 0 && (
         <p className="mt-3 rounded-xl bg-warm-bg px-3 py-2 text-sm">
-          <span className="font-semibold">{blameCount} item(s) use blaming or hindsight words</span>{' '}
+          <span className="font-semibold">
+            {plural(blameCount, 'item')} use blaming or hindsight words
+          </span>{' '}
           (“failed to”, “should have”, “human error”…). CAST asks why actions made sense at the
           time: see the gaps below.
         </p>

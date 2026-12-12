@@ -25,8 +25,8 @@ const GROUP_ORDER: CollectionKey[] = [
 ];
 
 const GROUP_TITLE: Record<CollectionKey, string> = {
-  components: 'Boxes',
-  links: 'Arrows',
+  components: 'Components',
+  links: 'Control actions and feedback',
   losses: 'Losses',
   hazards: 'Hazards',
   constraints: 'Safety constraints',
@@ -100,7 +100,7 @@ export function LinkPicker({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search boxes, arrows, hazards …"
+            placeholder="Search components, control actions, hazards …"
             aria-label="Search items"
             className="m-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-sm outline-none focus:border-ink"
           />

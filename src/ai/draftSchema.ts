@@ -58,10 +58,10 @@ export const DraftSchema = z.object({
   ),
   links: z.array(
     z.object({
-      ref: z.string().describe('Short ref of the arrow, e.g. "A1"'),
+      ref: z.string().describe('Short ref of the link, e.g. "A1"'),
       kind: LinkKindSchema,
-      from: z.string().describe('Name of the source box'),
-      to: z.string().describe('Name of the target box'),
+      from: z.string().describe('Name of the source component'),
+      to: z.string().describe('Name of the target component'),
       label: z.string(),
       status: LinkStatusSchema,
       statusNote: z.string(),
@@ -72,7 +72,7 @@ export const DraftSchema = z.object({
   findings: z.array(
     z.object({
       ref: z.string(),
-      component: z.string().describe('Name of the box this finding is about'),
+      component: z.string().describe('Name of the component this finding is about'),
       category: z.enum(['contribution', 'processModelFlaw', 'physicalFailure', 'context']),
       text: z.string(),
       believed: z.string(),
@@ -80,7 +80,7 @@ export const DraftSchema = z.object({
       hazardRefs: z.array(z.string()),
       arrowRefs: z
         .array(z.string())
-        .describe('Refs of the arrows (A1 …) this finding explains, e.g. why they did not work'),
+        .describe('Refs of the links (A1 …) this finding explains, e.g. why they did not work'),
       passageIds,
       reasons,
     }),
@@ -101,7 +101,7 @@ export const DraftSchema = z.object({
       owner: z.string(),
       addressesRefs: z
         .array(z.string())
-        .describe('Refs of the findings and systemic factors it fixes'),
+        .describe('Refs of the findings and systemic factors it addresses'),
       passageIds,
       reasons,
     }),

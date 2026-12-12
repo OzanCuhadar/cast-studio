@@ -55,7 +55,7 @@ ${reportForPrompt(reports)}`;
 
 /** The second message, sent in the same chat after part 1. */
 export const PART2_MESSAGE =
-  'Part 2: answer with one JSON object with findings, systemicFactors, recommendations and critique, as described in my first message. Use exactly the box names and refs (L1, H1, F1, S1 …) from part 1. Only the JSON in a ```json block, compact, no other text.';
+  'Part 2: answer with one JSON object with findings, systemicFactors, recommendations and critique, as described in my first message. Use exactly the component names and refs (L1, H1, F1, S1 …) from part 1. Only the JSON in a ```json block, compact, no other text.';
 
 /** Plain messages for the engineer, e.g. "Part 1 was cut off". */
 export class ChatAnswerError extends Error {}

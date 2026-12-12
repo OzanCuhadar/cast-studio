@@ -132,7 +132,7 @@ export function LinkedLegend() {
   return (
     <span className="inline-flex items-center gap-1">
       <span aria-hidden className="inline-block h-0.5 w-5 rounded bg-mint" />
-      Used by the analysis
+      Linked to the analysis
     </span>
   );
 }

@@ -25,7 +25,8 @@ export const WORDING_REASON: Record<WordingKind, string> = {
   blame: 'Blame: it stops the analysis at a person instead of asking why it made sense.',
   hindsight: 'Hindsight: it judges the decision with knowledge people did not have at the time.',
   rootCause: 'Root-cause seduction: CAST looks for many contributing factors, not one cause.',
-  weakFix: 'Weak fix: it relies on people being more careful instead of changing the system.',
+  weakFix:
+    'Weak recommendation: it relies on people being more careful instead of changing the system.',
 };
 
 const BLAME = 'blame';

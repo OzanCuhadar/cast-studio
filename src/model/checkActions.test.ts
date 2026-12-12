@@ -135,7 +135,11 @@ describe('Run check again', () => {
     expect(hasSentenceInfo(d, '2.3', d.reports[0]!.id)).toBe(true);
     expect(hasSentenceInfo(d, '4.2', d.reports[0]!.id)).toBe(false);
     const box = d.components.find((c) => c.kind === 'human')!;
-    expect(describeItem(d, box.id)).toMatchObject({ type: 'Box', kind: 'Human', text: box.name });
+    expect(describeItem(d, box.id)).toMatchObject({
+      type: 'Component',
+      kind: 'Human',
+      text: box.name,
+    });
     const arrow = d.links[0]!;
     expect(describeItem(d, arrow.id)!.text).toContain(' → ');
   });

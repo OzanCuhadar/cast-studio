@@ -29,6 +29,7 @@ import type { SystemicCategory } from '../../model/schema';
 import { involvedIn } from '../../model/trace';
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { STEP_NAMES } from '../../model/labels';
 
 const CATEGORIES = Object.keys(SYSTEMIC_CATEGORY) as SystemicCategory[];
 
@@ -56,8 +57,8 @@ export function Step4Page() {
     <div className="@container mx-auto max-w-7xl p-8">
       <PageHeader
         step="Step 4"
-        title="Identify control structure flaws"
-        description="Look at the whole system, not one component: problems that span several controllers. Link each flaw to the findings that show it, and mark where it is in the control structure."
+        title={STEP_NAMES[4].full}
+        description="Look at the whole system, not one component: problems that span several controllers. Write each as a systemic factor, link it to the findings that show it, and mark where it is in the control structure."
       />
       <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-5">
@@ -145,7 +146,7 @@ export function Step4Page() {
                       variant={focused === factor.id ? 'primary' : 'secondary'}
                       aria-pressed={focused === factor.id}
                       onClick={() => setFocused(focused === factor.id ? null : factor.id)}
-                      title="Show this flaw on the control structure"
+                      title="Show this systemic factor on the control structure"
                     >
                       <Crosshair /> {focused === factor.id ? 'Focused' : 'Show'}
                     </Button>
@@ -177,7 +178,7 @@ export function Step4Page() {
                       label="Involves"
                       options={structureOptions}
                       selected={factor.involvedIds}
-                      emptyText="no boxes in step 2"
+                      emptyText="no components in step 2"
                       onToggle={(id) =>
                         update('systemicFactors', factor.id, {
                           involvedIds: toggleId(factor.involvedIds, id),
@@ -197,11 +198,11 @@ export function Step4Page() {
 
         <aside className="@5xl:sticky @5xl:top-4 @5xl:self-start">
           <Card
-            title="Where is the flaw?"
+            title="Where is it in the control structure?"
             description={
               focusedFactor
-                ? `Focused on ${focusedFactor.code}. Click a box or arrow to add it to this flaw or remove it.`
-                : 'Point at a flaw to see the boxes and arrows it involves. Click “Show” to focus it.'
+                ? `Focused on ${focusedFactor.code}. Click a component, control action or feedback to add it to this systemic factor or remove it.`
+                : 'Point at a systemic factor to see the components and links it involves. Click “Show” to focus it.'
             }
           >
             {project.components.length === 0 ? (
@@ -301,13 +302,13 @@ function AssumptionsCard() {
                 label="Held by"
                 options={boxes}
                 selected={a.componentIds}
-                emptyText="no boxes in step 2"
+                emptyText="no components in step 2"
                 onToggle={(id) =>
                   update('assumptions', a.id, { componentIds: toggleId(a.componentIds, id) })
                 }
               />
               <LinkChips
-                label="Part of flaw"
+                label="Part of systemic factor"
                 options={project.systemicFactors}
                 selected={a.systemicFactorIds}
                 emptyText="no systemic factors yet"

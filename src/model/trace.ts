@@ -56,7 +56,7 @@ export function buildTraceTree(project: Project): TraceNode[] {
       code: finding.code,
       label: finding.text,
       box: box && { id: box.id, code: box.code, name: box.name },
-      breaks: NEEDS_FIX.has(finding.category) && !fixed ? ['No recommendation fixes this'] : [],
+      breaks: NEEDS_FIX.has(finding.category) && !fixed ? ['No recommendation addresses this'] : [],
       children: [...factorNodes, ...direct],
     };
   };
@@ -152,10 +152,10 @@ export const CHAIN_LABEL: Record<ChainColumn, string> = {
   loss: 'Loss',
   hazard: 'Hazard',
   constraint: 'Violated constraint',
-  box: 'Box',
+  box: 'Component',
   finding: 'Finding',
-  flaw: 'Systemic flaw',
-  fix: 'Fix',
+  flaw: 'Systemic factor',
+  fix: 'Recommendation',
 };
 
 export interface ChainRow {
@@ -231,7 +231,7 @@ export function lossChains(project: Project): ChainRow[] {
               fix: fixes,
             },
             fixes.length === 0
-              ? { column: 'fix', text: 'No recommendation fixes this' }
+              ? { column: 'fix', text: 'No recommendation addresses this' }
               : undefined,
           );
         }

@@ -35,17 +35,15 @@ import { PlanSwitch } from './PlanSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { JumpBanner } from './JumpBanner';
 import { UndoRedo } from './UndoRedo';
+import { plural, STEP_NAMES } from '../model/labels';
 
 /** Pages that show the report themselves: no second report in the side panel there. */
 const OWN_REPORT_PAGES = ['/report', '/check', '/print'];
 
-const STEPS: { step: CastStep; title: string }[] = [
-  { step: 1, title: 'Basic information' },
-  { step: 2, title: 'Control structure' },
-  { step: 3, title: 'Component analysis' },
-  { step: 4, title: 'Systemic flaws' },
-  { step: 5, title: 'Improvements' },
-];
+const STEPS: { step: CastStep; title: string }[] = ([1, 2, 3, 4, 5] as CastStep[]).map((step) => ({
+  step,
+  title: STEP_NAMES[step].short,
+}));
 
 export function Layout() {
   const project = useProjectStore((s) => s.project);
@@ -211,7 +209,7 @@ export function Layout() {
                   title={title}
                   icon={(active) => <StepNumber step={step} active={active} />}
                   count={count}
-                  countTitle={`${count} gap(s) to check`}
+                  countTitle={`${plural(count, 'gap')} to check`}
                 />
               );
             })}
@@ -266,7 +264,7 @@ export function Layout() {
                 pro
                 icon={() => <ScanSearch size={18} />}
                 count={plan === 'pro' ? openSuggestions : 0}
-                countTitle={`${openSuggestions} suggestion(s) from the report check`}
+                countTitle={`${plural(openSuggestions, 'suggestion')} from the report check`}
               />
             )}
             <NavItem

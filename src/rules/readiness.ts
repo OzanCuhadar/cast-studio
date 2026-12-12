@@ -49,7 +49,7 @@ export function readiness(project: Project): Readiness {
 
     {
       step: 3,
-      label: 'Every box analysed',
+      label: 'Every component analysed',
       ok: has.findings && none('component-without-findings'),
     },
     {
@@ -59,12 +59,12 @@ export function readiness(project: Project): Readiness {
     },
     {
       step: 3,
-      label: 'Arrows that did not work are explained',
+      label: 'Inadequate control actions and feedback are explained',
       ok: has.findings && none('broken-arrow-unexplained'),
     },
     {
       step: 3,
-      label: 'Each flaw names the violated constraint',
+      label: 'Each finding names the violated constraint',
       ok: has.findings && none('finding-without-violated-constraint'),
     },
     { step: 3, label: 'Blame-free wording', ok: has.findings && none('blame-language') },
@@ -79,12 +79,12 @@ export function readiness(project: Project): Readiness {
     { step: 5, label: 'Recommendations written', ok: has.fixes },
     {
       step: 5,
-      label: 'Every flaw has a fix',
+      label: 'Every finding has a recommendation',
       ok: has.fixes && none('finding-without-recommendation'),
     },
     {
       step: 5,
-      label: 'Each fix says what it fixes',
+      label: 'Each recommendation says what it addresses',
       ok: has.fixes && none('recommendation-without-target'),
     },
   ];

@@ -352,7 +352,7 @@ function CheckView() {
                     reportView === v ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-ink/5'
                   }`}
                 >
-                  {v === 'document' ? 'Document' : 'Passages'}
+                  {v === 'document' ? 'Document' : 'Sentences'}
                 </button>
               ))}
             </div>
@@ -585,6 +585,6 @@ function RecheckBanner({
 function targetName(project: ReturnType<typeof useProject>, target: Target): string {
   if (target.type === 'passage') return `passage ${target.id}`;
   const ghost = ghostSuggestions(project).find((s) => ghostId(s) === target.id);
-  if (ghost) return `proposed box ${String(ghost.proposal.fields.name ?? '')}`;
+  if (ghost) return `proposed component ${String(ghost.proposal.fields.name ?? '')}`;
   return findItem(project, target.id)?.code ?? 'item';
 }

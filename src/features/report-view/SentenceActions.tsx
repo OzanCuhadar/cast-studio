@@ -11,6 +11,7 @@ import { useProjectStore } from '../../store/projectStore';
 import { LEVEL_STYLE } from './levelStyles';
 import { LinkPicker } from './LinkPicker';
 import { NewItemMenu } from './NewItemMenu';
+import { plural } from '../../model/labels';
 
 /**
  * The picked sentence(s), with what the engineer can do with them: see and remove links (AI
@@ -78,7 +79,7 @@ export function SentenceActions({
           {quote ? (
             <>
               <span className="font-semibold">“{quote}”</span>
-              <span className="text-ink-soft"> · in {passages.length} sentence(s)</span>
+              <span className="text-ink-soft"> · in {plural(passages.length, 'sentence')}</span>
             </>
           ) : (
             text

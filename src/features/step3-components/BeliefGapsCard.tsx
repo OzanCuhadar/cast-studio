@@ -18,7 +18,7 @@ export function BeliefGapsCard() {
       className="mb-5 rounded-2xl border border-line/80 bg-surface/90 px-5 py-3 shadow-xs"
     >
       <summary className="cursor-pointer text-lg font-bold tracking-tight">
-        Belief gaps{' '}
+        Process model flaws: overview{' '}
         <span className="text-sm font-semibold text-ink-soft">
           · what each controller believed vs. what was true ({rows.length})
         </span>
@@ -34,7 +34,7 @@ export function BeliefGapsCard() {
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-ink-soft">
               <tr>
-                <th className="py-1 pr-3 font-semibold">Box</th>
+                <th className="py-1 pr-3 font-semibold">Component</th>
                 <th className="py-1 pr-3 font-semibold">It believed…</th>
                 <th className="py-1 pr-3 font-semibold">But actually…</th>
                 <th className="py-1 font-semibold">Feedback that should have told it</th>
@@ -54,7 +54,7 @@ export function BeliefGapsCard() {
                   <td className="py-1.5 pr-3">{r.believed || '–'}</td>
                   <td className="py-1.5 pr-3">{r.actually || '–'}</td>
                   <td className="py-1.5">
-                    {r.feedback.length > 0 ? r.feedback.join(', ') : 'No feedback arrow'}
+                    {r.feedback.length > 0 ? r.feedback.join(', ') : 'No feedback'}
                   </td>
                 </tr>
               ))}

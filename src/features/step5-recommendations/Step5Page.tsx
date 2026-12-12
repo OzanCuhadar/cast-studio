@@ -22,6 +22,7 @@ import { toggleId } from '../../model/operations';
 import type { ControlLevel, Priority, RecommendationStatus } from '../../model/schema';
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { STEP_NAMES } from '../../model/labels';
 
 export function Step5Page() {
   const project = useProject();
@@ -45,8 +46,8 @@ export function Step5Page() {
     <div className="mx-auto max-w-5xl space-y-5 p-8">
       <PageHeader
         step="Step 5"
-        title="Create an improvement program"
-        description="Recommend changes to the control structure that would prevent similar losses. Every recommendation must say which flaw or finding it fixes, so the chain can be followed back to the loss. Prefer strong fixes: changing the design beats asking people to be more careful."
+        title={STEP_NAMES[5].full}
+        description="Recommend changes to the control structure that would prevent similar losses. Every recommendation must say which finding or systemic factor it addresses, so the chain can be followed back to the loss. Prefer strong recommendations: changing the design beats asking people to be more careful."
       />
       <Card
         title="Recommendations"
@@ -167,9 +168,11 @@ export function Step5Page() {
                   {rec.controlLevel && (
                     <p className="mt-1 text-xs font-semibold">
                       {CONTROL_LEVEL[rec.controlLevel].strong ? (
-                        <span className="text-ok">Strong fix</span>
+                        <span className="text-ok">Strong recommendation</span>
                       ) : (
-                        <span className="text-ink-soft">Weaker fix: relies on people</span>
+                        <span className="text-ink-soft">
+                          Weaker recommendation: relies on people
+                        </span>
                       )}
                     </p>
                   )}
@@ -222,7 +225,7 @@ export function Step5Page() {
               </div>
               <div className="pl-14">
                 <LinkChips
-                  label="Fixes"
+                  label="Addresses"
                   options={targets}
                   selected={rec.addressesIds}
                   emptyText="no findings or systemic factors yet"

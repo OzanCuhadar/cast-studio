@@ -27,6 +27,7 @@ import { LinkedLegend, PenBar } from './PenBar';
 import { linkedUnderlines, penMarks, penTones, usePen } from './penTools';
 import { SentenceActions } from './SentenceActions';
 import { SentenceInfo } from './SentenceInfo';
+import { plural } from '../../model/labels';
 
 export function ReportPage() {
   const project = useProject();
@@ -120,7 +121,7 @@ export function ReportPage() {
           <Button
             aria-pressed={critique}
             onClick={() => setCritique(!critique)}
-            title="Mark blame, hindsight, single-cause and weak-fix wording in the report"
+            title="Mark blame, hindsight, single-cause and weak-recommendation wording in the report"
           >
             <SearchCheck /> {critique ? 'Hide critique' : 'Critique the report'}
           </Button>
@@ -145,8 +146,8 @@ export function ReportPage() {
           title="Report critique"
           description={
             flaggedSentences === 0
-              ? 'No blame, hindsight, single-cause or weak-fix wording found.'
-              : `${flaggedSentences} sentence(s) use wording that CAST warns about. Treat them as questions: why did it make sense at the time, and what else contributed?`
+              ? 'No blame, hindsight, single-cause or weak-recommendation wording found.'
+              : `${plural(flaggedSentences, 'sentence')} use wording that CAST warns about. Treat them as questions: why did it make sense at the time, and what else contributed?`
           }
         >
           <div className="flex flex-wrap items-center gap-2 text-sm">

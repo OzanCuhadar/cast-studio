@@ -15,7 +15,7 @@ export function csvCell(value: string): string {
 export const CSV_COLUMNS = [
   'Code',
   'Recommendation',
-  'Fixes',
+  'Addresses',
   'Strength',
   'Priority',
   'Owner',

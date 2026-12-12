@@ -67,8 +67,8 @@ const TYPE_LABEL: Record<CollectionKey, string> = {
   hazards: 'Hazard',
   constraints: 'Safety constraint',
   events: 'Event',
-  components: 'Box',
-  links: 'Arrow',
+  components: 'Component',
+  links: 'Control link',
   findings: 'Finding',
   systemicFactors: 'Systemic factor',
   recommendations: 'Recommendation',
@@ -88,7 +88,7 @@ export function describeItem(project: Project, id: string): ItemDescription | un
   if (item.key === 'links') {
     const l = project.links.find((x) => x.id === id)!;
     const ends = `${box(l.sourceId)?.name ?? '?'} → ${box(l.targetId)?.name ?? '?'}`;
-    return { ...base, kind: LINK_KIND_LABEL[l.kind], text: l.label ? `${ends}: ${l.label}` : ends };
+    return { ...base, type: LINK_KIND_LABEL[l.kind], text: l.label ? `${ends}: ${l.label}` : ends };
   }
   if (item.key === 'findings') {
     const f = project.findings.find((x) => x.id === id)!;

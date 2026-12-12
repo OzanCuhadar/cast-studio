@@ -26,6 +26,7 @@ import {
 import type { FindingCategory, Project } from '../../model/schema';
 import { checkProject } from '../../rules/completeness';
 import { useProject } from '../../store/projectStore';
+import { STEP_NAMES } from '../../model/labels';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -55,7 +56,7 @@ export function PrintReportPage() {
         {new Date().toISOString().slice(0, 10)}
       </p>
 
-      <Section title="1 Basic information">
+      <Section title={`1 ${STEP_NAMES[1].full}`}>
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
           <dt className="font-semibold">System</dt>
           <dd>{project.system.name || '–'}</dd>
@@ -81,7 +82,7 @@ export function PrintReportPage() {
             />
           ))}
         </Sub>
-        <Sub title="System safety constraints">
+        <Sub title="Safety constraints">
           {project.constraints.map((c) => (
             <Line
               key={c.id}
@@ -122,7 +123,7 @@ export function PrintReportPage() {
         )}
       </Section>
 
-      <Section title="2 Safety control structure">
+      <Section title={`2 ${STEP_NAMES[2].full}`}>
         {project.components.length > 0 ? (
           <div className="h-[28rem] rounded border border-line">
             <ReadOnlyDiagram project={project} interactive={false} />
@@ -152,7 +153,7 @@ export function PrintReportPage() {
         )}
       </Section>
 
-      <Section title="3 Component analysis">
+      <Section title={`3 ${STEP_NAMES[3].full}`}>
         {project.components.map((c) => {
           const findings = project.findings.filter((f) => f.componentId === c.id);
           return (
@@ -201,17 +202,20 @@ export function PrintReportPage() {
         })}
         {beliefGaps(project).length > 0 && (
           <div className="mt-3 break-inside-avoid">
-            <h3 className="font-semibold">Belief gaps</h3>
+            <h3 className="font-semibold">Process model flaws: overview</h3>
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-ink">
-                  {['Box', 'It believed', 'But actually', 'Feedback that should have told it'].map(
-                    (h) => (
-                      <th key={h} className="py-1 pr-2">
-                        {h}
-                      </th>
-                    ),
-                  )}
+                  {[
+                    'Component',
+                    'It believed',
+                    'But actually',
+                    'Feedback that should have told it',
+                  ].map((h) => (
+                    <th key={h} className="py-1 pr-2">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -231,7 +235,7 @@ export function PrintReportPage() {
         )}
       </Section>
 
-      <Section title="4 Systemic factors">
+      <Section title={`4 ${STEP_NAMES[4].full}`}>
         {project.systemicFactors.map((s) => (
           <Line
             key={s.id}
@@ -270,7 +274,7 @@ export function PrintReportPage() {
         )}
       </Section>
 
-      <Section title="5 Improvement program">
+      <Section title={`5 ${STEP_NAMES[5].full}`}>
         {/* On a narrow screen the table scrolls sideways instead of widening the page. */}
         <div className="overflow-x-auto print:overflow-visible">
           <table className="w-full border-collapse text-left text-xs">
@@ -279,7 +283,7 @@ export function PrintReportPage() {
                 {[
                   'Code',
                   'Recommendation',
-                  'Fixes',
+                  'Addresses',
                   'Strength',
                   'Priority',
                   'Owner',

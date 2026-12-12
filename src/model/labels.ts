@@ -10,6 +10,24 @@ import type {
   SystemicCategory,
   UcaType,
 } from './schema';
+import type { CastStep } from '../rules/completeness';
+
+/**
+ * The five CAST steps. `full` is the CAST Handbook name (page titles, Home, Review, exports);
+ * `short` fits the sidebar.
+ */
+export const STEP_NAMES: Record<CastStep, { short: string; full: string }> = {
+  1: { short: 'Basic information', full: 'Assemble basic information' },
+  2: { short: 'Control structure', full: 'Model the safety control structure' },
+  3: { short: 'Component analysis', full: 'Analyze each component in the loss' },
+  4: { short: 'Control structure flaws', full: 'Identify control structure flaws' },
+  5: { short: 'Improvement program', full: 'Create an improvement program' },
+};
+
+/** "1 gap", "3 gaps". Pass the plural when it is not just word + s. */
+export function plural(n: number, word: string, many = `${word}s`): string {
+  return `${n} ${n === 1 ? word : many}`;
+}
 
 export const STATUS_LABEL: Record<RecommendationStatus, string> = {
   open: 'Open',

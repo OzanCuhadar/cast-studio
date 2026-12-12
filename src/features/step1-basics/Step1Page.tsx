@@ -20,6 +20,7 @@ import {
 import { toggleId } from '../../model/operations';
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { STEP_NAMES } from '../../model/labels';
 
 export function Step1Page() {
   const project = useProject();
@@ -29,7 +30,7 @@ export function Step1Page() {
     <div className="mx-auto max-w-5xl space-y-5 p-8">
       <PageHeader
         step="Step 1"
-        title="Assemble basic information"
+        title={STEP_NAMES[1].full}
         description="Define the system and its boundary, what was lost, the hazardous states that led to it, the safety constraints that should have prevented them, and what happened, as facts without blame."
       />
       <AddReportCard />
@@ -194,7 +195,7 @@ function ConstraintsSection() {
   return (
     <Card
       id="step1-constraints"
-      title="System safety constraints"
+      title="Safety constraints"
       description="A safety constraint is the rule that prevents a hazard. Link each one to the hazards it prevents."
       actions={
         <Button onClick={() => add('constraints', { text: '', hazardIds: [] })}>
@@ -326,7 +327,7 @@ function JumpBar() {
     ['step1-system', 'System', null],
     ['step1-losses', 'Losses', p.losses.length],
     ['step1-hazards', 'Hazards', p.hazards.length],
-    ['step1-constraints', 'Constraints', p.constraints.length],
+    ['step1-constraints', 'Safety constraints', p.constraints.length],
     ['step1-timeline', 'Timeline', p.events.length],
     ['step1-questions', 'Questions', p.questions.length],
   ];

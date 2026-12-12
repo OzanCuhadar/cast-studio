@@ -105,7 +105,7 @@ function ItemReasoning({ project, itemId }: { project: Project; itemId: string }
   if (ghost) {
     return (
       <>
-        <Heading>Proposed box: {String(ghost.proposal.fields.name ?? '')}</Heading>
+        <Heading>Proposed component: {String(ghost.proposal.fields.name ?? '')}</Heading>
         <p>
           <span className="font-semibold">From passage {ghost.passageId}.</span> {ghost.reasoning}
         </p>

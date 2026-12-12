@@ -4,6 +4,7 @@ import type { Node, NodeProps } from '@xyflow/react';
 import { COMPONENT_KIND_LABEL } from '../../model/labels';
 import type { ComponentKind } from '../../model/schema';
 import { SIDES, SLOTS, VISIBLE_HANDLES } from './handles';
+import { plural } from '../../model/labels';
 
 export type CastNodeData = {
   code: string;
@@ -71,7 +72,7 @@ function caption(data: CastNodeData): string {
   if (data.mark === 'ghost') return '! Missing: proposed by the check';
   if (data.mark === 'covered') return '✓ In the report';
   if (data.mark === 'beyond') return '○ Beyond the report';
-  return data.findingCount === 0 ? 'no findings yet' : `${data.findingCount} finding(s)`;
+  return data.findingCount === 0 ? 'no findings yet' : plural(data.findingCount, 'finding');
 }
 
 export function CastNode({ data, selected }: NodeProps<CastFlowNode>) {
@@ -91,7 +92,7 @@ export function CastNode({ data, selected }: NodeProps<CastFlowNode>) {
     >
       {data.step !== undefined && (
         <span
-          title={`Step ${data.step} of the accident path`}
+          title={`Step ${data.step} of the accident sequence`}
           className="absolute -top-3 left-2 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-amber text-xs font-bold text-[#17181c] shadow-xs"
         >
           {data.step}

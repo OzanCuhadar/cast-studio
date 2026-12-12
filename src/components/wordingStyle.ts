@@ -9,7 +9,7 @@ export const WORDING_STYLE: Record<WordingKind, { label: string; mark: string }>
     mark: 'bg-violet/15 text-[#5b3fc4] dark:text-[#c4b5fd] decoration-violet',
   },
   weakFix: {
-    label: 'Weak fix',
+    label: 'Weak recommendation',
     mark: 'bg-sky/30 text-[#11609c] dark:text-[#8cc8f7] decoration-azure',
   },
 };

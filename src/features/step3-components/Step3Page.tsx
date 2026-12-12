@@ -32,6 +32,7 @@ import type { CastComponent, Finding, UcaType } from '../../model/schema';
 import { NEEDS_FIX, checkProject } from '../../rules/completeness';
 import { handbookQuestions, questionAbout } from '../../rules/handbookQuestions';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { plural, STEP_NAMES } from '../../model/labels';
 
 const UCA_TYPES = Object.keys(UCA_LABEL) as UcaType[];
 
@@ -47,8 +48,8 @@ export function Step3Page() {
     <div className="@container mx-auto max-w-6xl p-8">
       <PageHeader
         step="Step 3"
-        title="Analyze each component"
-        description="Every box from the control structure gets its own analysis. Don’t stop at “they made a mistake”: explain why the behaviour made sense to them at the time."
+        title={STEP_NAMES[3].full}
+        description="Every component in the control structure gets its own analysis. Don’t stop at “they made a mistake”: explain why the behaviour made sense to them at the time."
       />
       {project.components.length > 0 && <BeliefGapsCard />}
 
@@ -84,7 +85,7 @@ export function Step3Page() {
                   </span>
                   <span
                     className={`ml-2 rounded-full px-1.5 text-xs ${count === 0 ? 'bg-check-bg text-check' : 'bg-ink/5'}`}
-                    title={count === 0 ? 'No findings yet' : `${count} finding(s)`}
+                    title={count === 0 ? 'No findings yet' : plural(count, 'finding')}
                   >
                     {count === 0 ? '?' : count}
                   </span>
@@ -271,10 +272,10 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                       />
                     )}
                     <LinkChips
-                      label="About arrows"
+                      label="About control actions and feedback"
                       options={arrows}
                       selected={finding.linkIds}
-                      emptyText="this box has no arrows"
+                      emptyText="none for this component"
                       onToggle={(id) =>
                         update('findings', finding.id, { linkIds: toggleId(finding.linkIds, id) })
                       }
@@ -360,7 +361,7 @@ function HandbookQuestions({ component }: { component: CastComponent }) {
   return (
     <details className="rounded-2xl border border-line bg-surface/90 px-4 py-3 text-sm">
       <summary className="cursor-pointer font-semibold">
-        Questions to ask about {component.name || 'this box'}{' '}
+        Questions to ask about {component.name || 'this component'}{' '}
         <span className="font-normal text-ink-soft">(CAST Handbook)</span>
       </summary>
       <ul className="mt-2 space-y-1.5">

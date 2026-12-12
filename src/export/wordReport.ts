@@ -34,6 +34,7 @@ import {
 import type { FindingCategory, Project } from '../model/schema';
 import { checkProject } from '../rules/completeness';
 import { CHAIN_COLUMNS, CHAIN_LABEL, lossChains } from '../model/trace';
+import { STEP_NAMES } from '../model/labels';
 
 export type Block =
   | { kind: 'h1' | 'h2' | 'h3'; text: string }
@@ -67,7 +68,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
 
   // ---- Step 1 ----
   const { system } = project;
-  out.push({ kind: 'h2', text: '1 Basic information' });
+  out.push({ kind: 'h2', text: `1 ${STEP_NAMES[1].full}` });
   if (system.name) out.push({ kind: 'p', text: `System: ${system.name}` });
   if (system.boundary) out.push({ kind: 'p', text: `Boundary: ${system.boundary}` });
   if (system.description) out.push({ kind: 'p', text: `What happened: ${system.description}` });
@@ -88,7 +89,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   }
   if (project.hazards.length === 0) none();
 
-  out.push({ kind: 'h3', text: 'System safety constraints' });
+  out.push({ kind: 'h3', text: 'Safety constraints' });
   for (const c of project.constraints) {
     out.push({
       kind: 'item',
@@ -124,7 +125,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   }
 
   // ---- Step 2 ----
-  out.push({ kind: 'h2', text: '2 Safety control structure' });
+  out.push({ kind: 'h2', text: `2 ${STEP_NAMES[2].full}` });
   if (project.components.length > 0) out.push({ kind: 'diagram' });
   if (project.links.length > 0) {
     out.push({
@@ -142,7 +143,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   } else if (project.components.length === 0) none();
 
   // ---- Step 3 ----
-  out.push({ kind: 'h2', text: '3 Component analysis' });
+  out.push({ kind: 'h2', text: `3 ${STEP_NAMES[3].full}` });
   for (const c of project.components) {
     out.push({
       kind: 'h3',
@@ -175,11 +176,11 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   if (project.components.length === 0) none();
   const gapsInBelief = beliefGaps(project);
   if (gapsInBelief.length > 0) {
-    out.push({ kind: 'h3', text: 'Belief gaps' });
+    out.push({ kind: 'h3', text: 'Process model flaws: overview' });
     out.push({
       kind: 'table',
       header: [
-        'Box',
+        'Component',
         'Finding',
         'It believed',
         'But actually',
@@ -196,7 +197,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   }
 
   // ---- Step 4 ----
-  out.push({ kind: 'h2', text: '4 Systemic factors' });
+  out.push({ kind: 'h2', text: `4 ${STEP_NAMES[4].full}` });
   for (const s of project.systemicFactors) {
     out.push({
       kind: 'item',
@@ -226,14 +227,14 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   }
 
   // ---- Step 5 ----
-  out.push({ kind: 'h2', text: '5 Improvement program' });
+  out.push({ kind: 'h2', text: `5 ${STEP_NAMES[5].full}` });
   if (project.recommendations.length > 0) {
     out.push({
       kind: 'table',
       header: [
         'Code',
         'Recommendation',
-        'Fixes',
+        'Addresses',
         'Strength',
         'Priority',
         'Owner',
@@ -268,7 +269,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
     out.push({ kind: 'h2', text: 'Loss chain' });
     out.push({
       kind: 'p',
-      text: 'Each row follows one loss to the safety constraint that was not enforced, the box and finding that show how, the systemic flaw behind it and the fix.',
+      text: 'Each row follows one loss to the safety constraint that was not enforced, the component and finding that show how, the systemic factor behind it and the recommendation.',
       muted: true,
     });
     out.push({

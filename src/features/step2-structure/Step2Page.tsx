@@ -68,6 +68,7 @@ import { LINK_STYLE } from './handles';
 import { TEMPLATES } from '../../examples/templates';
 import type { Template } from '../../examples/templates';
 import { layoutArrows } from './edgeGeometry';
+import { STEP_NAMES } from '../../model/labels';
 
 const nodeTypes = { cast: CastNode };
 const LINK_PLACEHOLDER: Record<LinkKind, string> = {
@@ -522,7 +523,7 @@ export function Step2Page() {
                 title="Number the boxes and arrows your findings say played a part in the accident, in the order it happened"
                 className={showAccidentPath ? 'ring-2 ring-amber' : ''}
               >
-                <Route /> Accident path
+                <Route /> Accident sequence
               </Button>
               {!panelOpen && (
                 <Button
@@ -547,11 +548,11 @@ export function Step2Page() {
               ) : path ? (
                 <span className="flex items-center gap-1 rounded-full bg-amber/20 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-ink">
                   {!story || story.steps.length === 0
-                    ? 'Accident path: no findings yet'
-                    : `Accident path · ${story.steps.length} steps`}
+                    ? 'Accident sequence: no findings yet'
+                    : `Accident sequence · ${story.steps.length} steps`}
                   <button
                     type="button"
-                    aria-label="Hide accident path"
+                    aria-label="Hide accident sequence"
                     className="rounded-full p-0.5 hover:bg-ink/10"
                     onClick={() => {
                       setShowAccidentPath(false);
@@ -633,7 +634,7 @@ function SidePanel({
           <X className="size-4" />
         </button>
         <Eyebrow>Step 2</Eyebrow>
-        <h1 className="text-lg font-bold">Safety control structure</h1>
+        <h1 className="text-lg font-bold">{STEP_NAMES[2].full}</h1>
         <p className="mt-1 text-sm text-ink-soft">
           Who controls what? Control actions go down, feedback goes up. The environment can only
           disturb a process.
@@ -714,7 +715,7 @@ function SidePanel({
             <li>Right-click a box or arrow for “Show in report”.</li>
             <li>Hover or click a box to see only its relations.</li>
             <li>
-              Accident path numbers the boxes and arrows your findings say played a part in the
+              Accident sequence numbers the boxes and arrows your findings say played a part in the
               accident, from the top of the structure down, and lists how it happened.
             </li>
             <li>
@@ -776,7 +777,7 @@ function HowItHappened({
       <div className="space-y-1 rounded-xl bg-amber/10 p-3 text-sm text-ink-soft">
         <p className="font-semibold text-ink">How it happened</p>
         <p>
-          Nothing on the accident path yet. Add contributions, process model flaws or physical
+          Nothing in the accident sequence yet. Add contributions, process model flaws or physical
           failures in step 3, or mark arrows that did not work at the time.
         </p>
       </div>

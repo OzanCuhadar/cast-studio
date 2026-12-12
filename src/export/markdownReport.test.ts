@@ -11,11 +11,11 @@ describe('buildMarkdownReport', () => {
 
   it('has a section for every CAST step', () => {
     for (const heading of [
-      '## 1 Basic information',
-      '## 2 Safety control structure',
-      '## 3 Component analysis',
-      '## 4 Systemic factors',
-      '## 5 Improvement program',
+      '## 1 Assemble basic information',
+      '## 2 Model the safety control structure',
+      '## 3 Analyze each component in the loss',
+      '## 4 Identify control structure flaws',
+      '## 5 Create an improvement program',
       '## Open gaps',
     ]) {
       expect(md).toContain(heading);
@@ -33,7 +33,7 @@ describe('buildMarkdownReport', () => {
   });
 
   it('has the belief gaps table, the leading indicator and the constraint made from a fix', () => {
-    expect(md).toContain('### Belief gaps');
+    expect(md).toContain('### Process model flaws: overview');
     expect(md).toContain(
       '| C-2 Tank controller | F-3 | The level was 62 %, so filling could continue. | The tank was almost full and still rising. | FB-2 |',
     );
