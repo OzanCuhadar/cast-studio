@@ -47,8 +47,10 @@ const STATUS_STYLE: Record<RecommendationStatus, string> = {
 export function TracePage() {
   const project = useProject();
   const tree = useMemo(() => buildTraceTree(project), [project]);
-  const breaks = countBreaks(tree);
   const [view, setView] = useState<'tree' | 'chain'>('tree');
+  const chains = useMemo(() => lossChains(project), [project]);
+  // The number says what the view below shows: breaks in the tree, or broken rows in the chain.
+  const breaks = view === 'tree' ? countBreaks(tree) : chains.filter((r) => r.missing).length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-8">
@@ -105,7 +107,7 @@ export function TracePage() {
           )}
         </div>
       )}
-      {view === 'chain' && tree.length > 0 && <ChainTable />}
+      {view === 'chain' && tree.length > 0 && <ChainTable rows={chains} />}
       {tree.length === 0 && (
         <EmptyState>
           Add losses in{' '}
@@ -189,9 +191,8 @@ function TraceItem({ node }: { node: TraceNode }) {
 }
 
 /** The loss chain: every path as one row, read left to right. */
-function ChainTable() {
+function ChainTable({ rows }: { rows: ChainRow[] }) {
   const project = useProject();
-  const rows = useMemo(() => lossChains(project), [project]);
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-sm">
       <table className="w-full min-w-[56rem] border-collapse text-sm">
@@ -232,9 +233,13 @@ function ChainCell({
   const items = row.cells[column];
   if (items.length === 0) {
     return row.missing?.column === column ? (
-      <span className="rounded-md bg-missing-bg px-2 py-0.5 text-xs font-semibold text-missing">
-        ! Missing: {row.missing.text}
-      </span>
+      <Link
+        to={fixPath(row, column)}
+        title="Go to the step where this is added"
+        className="inline-block rounded-md bg-missing-bg px-2 py-0.5 text-xs font-semibold text-missing hover:underline"
+      >
+        ! Missing: {row.missing.text} →
+      </Link>
     ) : null;
   }
   return (
@@ -251,4 +256,24 @@ function ChainCell({
       ))}
     </ul>
   );
+}
+
+/** Where a missing link of the chain is added: the step for that column, at the item before it. */
+const FIX_STEP: Record<(typeof CHAIN_COLUMNS)[number], number> = {
+  loss: 1,
+  hazard: 1,
+  constraint: 1,
+  box: 3,
+  finding: 3,
+  flaw: 4,
+  fix: 5,
+};
+
+function fixPath(row: ChainRow, column: (typeof CHAIN_COLUMNS)[number]): string {
+  const step = FIX_STEP[column];
+  const before = CHAIN_COLUMNS.slice(0, CHAIN_COLUMNS.indexOf(column))
+    .map((c) => row.cells[c][0])
+    .filter(Boolean)
+    .at(-1);
+  return step === 1 && before ? `/step/1?item=${before.id}` : `/step/${step}`;
 }

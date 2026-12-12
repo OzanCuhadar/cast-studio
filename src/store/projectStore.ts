@@ -56,6 +56,7 @@ import type {
 } from '../model/schema';
 import { emptyHistory, record, redo, undo } from './history';
 import type { History } from './history';
+import { focusItemSoon } from '../components/focusItem';
 
 interface ProjectState {
   project: Project | null;
@@ -170,6 +171,7 @@ export const useProjectStore = create<ProjectState>()(
           if (!project) return '';
           const result = addItem(project, key, fields);
           commit(result.project);
+          focusItemSoon(result.item.id);
           return result.item.id;
         },
         update: (key, id, patch) =>

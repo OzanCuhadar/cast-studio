@@ -27,6 +27,9 @@ function useJumpTo(): void {
         return;
       }
       el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.querySelector<HTMLElement>('textarea, input[type="text"], input:not([type])')?.focus({
+        preventScroll: true,
+      });
       el.removeAttribute('data-jump');
       void el.offsetWidth; // restart the glow when jumping to the same item again
       el.setAttribute('data-jump', '');

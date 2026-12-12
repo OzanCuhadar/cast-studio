@@ -9,20 +9,20 @@ export function itemPath(project: Project, key: CollectionKey, id: string): stri
     case 'constraints':
     case 'events':
     case 'questions':
-      return '/step/1';
+      return `/step/1?item=${id}`;
     case 'components':
       return `/step/3?component=${id}`;
     case 'links':
       return '/step/2';
     case 'findings': {
       const finding = project.findings.find((f) => f.id === id);
-      return finding ? `/step/3?component=${finding.componentId}` : '/step/3';
+      return finding ? `/step/3?component=${finding.componentId}&item=${id}` : '/step/3';
     }
     case 'systemicFactors':
     case 'assumptions':
-      return '/step/4';
+      return `/step/4?item=${id}`;
     case 'recommendations':
-      return '/step/5';
+      return `/step/5?item=${id}`;
   }
 }
 

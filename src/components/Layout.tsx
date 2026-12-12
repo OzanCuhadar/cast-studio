@@ -49,6 +49,11 @@ export function Layout() {
   const project = useProjectStore((s) => s.project);
   const openProject = useProjectStore((s) => s.openProject);
   const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  // A new page starts at the top, unless a link asked to show one item (?item=).
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('item')) mainRef.current?.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -359,7 +364,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-auto print:overflow-visible">
+      <main ref={mainRef} className="min-w-0 flex-1 overflow-auto print:overflow-visible">
         <JumpBanner />
         <Outlet />
       </main>

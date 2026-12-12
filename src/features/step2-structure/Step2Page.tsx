@@ -331,6 +331,7 @@ export function Step2Page() {
       },
     });
     setSelection({ type: 'node', id });
+    requestAnimationFrame(() => document.getElementById('node-name')?.focus());
   };
 
   return (
