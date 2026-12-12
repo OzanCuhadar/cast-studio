@@ -21,6 +21,7 @@ import { findItem } from '../model/items';
 import type { ControlLink, FindingCategory, LinkKind, Project } from '../model/schema';
 import { checkProject } from '../rules/completeness';
 import { STEP_NAMES } from '../model/labels';
+import { APP_NAME_VERSION } from '../appVersion';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -81,7 +82,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
   push(
     `# ${project.name}`,
     '',
-    `_CAST analysis (Causal Analysis based on System Theory), exported from CAST Studio on ${now.toISOString().slice(0, 10)}._`,
+    `_CAST analysis (Causal Analysis based on System Theory), exported from ${APP_NAME_VERSION} on ${now.toISOString().slice(0, 10)}._`,
     '',
   );
 

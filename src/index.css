@@ -7,7 +7,7 @@
  */
 @theme {
   --color-ink: #17181c;
-  --color-ink-soft: #5d6272;
+  --color-ink-soft: #4f5463;
   --color-paper: #f5f8fd;
   /* Cards, panels and inputs: white in the light theme, a lifted grey in the dark one. */
   --color-surface: #ffffff;
@@ -24,7 +24,7 @@
   --color-azure: #1b98f2;
 
   /* Eyebrow labels and links */
-  --color-accent: #c8467f;
+  --color-accent: #a8336a;
   /* Hover outline and focus glow in diagrams and the report check */
   --color-focus: #b66df2;
 
@@ -33,12 +33,12 @@
    * traffic-light colours: mint, peach and pink. Words and icons carry the meaning too.
    */
   --color-mint: #34c3a8;
-  --color-ok: #0f8577;
+  --color-ok: #0b6e62;
   --color-ok-bg: #e7f7f3;
   --color-orange: #ff8c51;
-  --color-check: #b9531c;
+  --color-check: #9c4415;
   --color-check-bg: #fff2ea;
-  --color-missing: #cc3470;
+  --color-missing: #b02a5f;
   --color-missing-bg: #fdecf3;
 
   /* Highlights: the item code badge, the focus banner, the accident path and arrow kinds. */
@@ -104,6 +104,11 @@
 }
 @utility bg-badge-soft {
   background-image: linear-gradient(100deg, rgb(79 176 245 / 0.16), rgb(165 124 243 / 0.18));
+}
+
+/* Dark text that stays readable on the brand gradient (PRO badges, step numbers). */
+@utility text-on-brand {
+  color: #1b1530;
 }
 
 /* Gradient text that slowly shifts its hue, like the "CAST" in the logo. */
@@ -209,18 +214,18 @@
   .dark .light {
     color-scheme: light;
     --color-ink: #17181c;
-    --color-ink-soft: #5d6272;
+    --color-ink-soft: #4f5463;
     --color-paper: #f5f8fd;
     --color-surface: #ffffff;
     --color-mist: #e8f3fe;
     --color-line: #e2e6ef;
-    --color-accent: #c8467f;
+    --color-accent: #a8336a;
     --color-focus: #b66df2;
-    --color-ok: #0f8577;
+    --color-ok: #0b6e62;
     --color-ok-bg: #e7f7f3;
-    --color-check: #b9531c;
+    --color-check: #9c4415;
     --color-check-bg: #fff2ea;
-    --color-missing: #cc3470;
+    --color-missing: #b02a5f;
     --color-missing-bg: #fdecf3;
     --color-code-bg: #f1ecfe;
     --color-code: #5a3fc0;

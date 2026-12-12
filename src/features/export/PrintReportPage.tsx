@@ -27,6 +27,7 @@ import type { FindingCategory, Project } from '../../model/schema';
 import { checkProject } from '../../rules/completeness';
 import { useProject } from '../../store/projectStore';
 import { STEP_NAMES } from '../../model/labels';
+import { APP_NAME_VERSION } from '../../appVersion';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -52,7 +53,7 @@ export function PrintReportPage() {
 
       <h1 className="text-2xl font-bold">{project.name}</h1>
       <p className="mt-1 text-xs text-ink-soft">
-        CAST analysis (Causal Analysis based on System Theory) · CAST Studio ·{' '}
+        CAST analysis (Causal Analysis based on System Theory) · {APP_NAME_VERSION} ·{' '}
         {new Date().toISOString().slice(0, 10)}
       </p>
 

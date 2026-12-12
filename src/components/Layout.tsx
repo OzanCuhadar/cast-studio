@@ -35,6 +35,7 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { JumpBanner } from './JumpBanner';
 import { UndoRedo } from './UndoRedo';
 import { plural, STEP_NAMES } from '../model/labels';
+import { APP_VERSION } from '../appVersion';
 
 /** Pages that show the report themselves: no second report in the side panel there. */
 const OWN_REPORT_PAGES = ['/report', '/check', '/print'];
@@ -352,6 +353,7 @@ export function Layout() {
           {project && <UndoRedo compact={!open} />}
           <ThemeSwitch compact={!open} />
           {open && <PlanSwitch />}
+          {open && <p className="pt-1 text-xs text-ink-soft">v{APP_VERSION}</p>}
         </div>
       </aside>
 
@@ -408,7 +410,7 @@ function NavItem({
             <span className="min-w-0 flex-1 truncate">
               {title}
               {pro && (
-                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-px text-[10px] font-bold text-white">
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-px text-[10px] font-bold text-on-brand">
                   PRO
                 </span>
               )}
@@ -441,7 +443,7 @@ function StepNumber({ step, active }: { step: number; active: boolean }) {
   return (
     <span
       className={`flex size-6 items-center justify-center rounded-full font-mono text-xs font-bold ${
-        active ? 'bg-brand text-white shadow-sm' : 'bg-ink/5 text-ink-soft'
+        active ? 'bg-brand text-on-brand shadow-sm' : 'bg-ink/5 text-ink-soft'
       }`}
     >
       {step}

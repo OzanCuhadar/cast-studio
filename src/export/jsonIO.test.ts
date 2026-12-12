@@ -9,6 +9,11 @@ describe('project files', () => {
     expect(result).toEqual({ ok: true, project });
   });
 
+  it('says which version saved the file', () => {
+    const text = serializeProject(createWaterTankExample());
+    expect(JSON.parse(text).savedWith).toMatch(/^CAST Studio \d+\.\d+\.\d+$/);
+  });
+
   it('explains when the file is not JSON', () => {
     const result = parseProject('not json {');
     expect(result.ok).toBe(false);

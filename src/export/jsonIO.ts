@@ -1,9 +1,11 @@
 /** Saving a project to a JSON file and opening it again. */
 import { ProjectSchema } from '../model/schema';
 import type { Project } from '../model/schema';
+import { APP_NAME_VERSION } from '../appVersion';
 
 export function serializeProject(project: Project): string {
-  return JSON.stringify(project, null, 2);
+  // savedWith is for people reading the file; opening it ignores the field.
+  return JSON.stringify({ savedWith: APP_NAME_VERSION, ...project }, null, 2);
 }
 
 export type ParseResult = { ok: true; project: Project } | { ok: false; error: string };

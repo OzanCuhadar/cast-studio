@@ -121,7 +121,7 @@ export function DraftChooser({
         >
           <span className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="size-4 text-accent" /> Draft with Claude
-            <span className="rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
+            <span className="rounded-full bg-brand px-1.5 text-[10px] font-bold text-on-brand">
               PRO
             </span>
           </span>

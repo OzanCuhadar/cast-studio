@@ -176,7 +176,7 @@ export function HomePage() {
       <ol className="grid gap-3 md:grid-cols-5">
         {STEPS.map(([title, text], i) => (
           <li key={title} className="rounded-2xl border border-line/80 bg-surface/80 p-3 shadow-xs">
-            <p className="flex size-8 items-center justify-center rounded-full bg-brand font-mono text-sm font-bold text-white">
+            <p className="flex size-8 items-center justify-center rounded-full bg-brand font-mono text-sm font-bold text-on-brand">
               {i + 1}
             </p>
             <p className="mt-2 text-sm font-semibold">{title}</p>

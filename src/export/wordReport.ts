@@ -35,6 +35,7 @@ import type { FindingCategory, Project } from '../model/schema';
 import { checkProject } from '../rules/completeness';
 import { CHAIN_COLUMNS, CHAIN_LABEL, lossChains } from '../model/trace';
 import { STEP_NAMES } from '../model/labels';
+import { APP_NAME_VERSION } from '../appVersion';
 
 export type Block =
   | { kind: 'h1' | 'h2' | 'h3'; text: string }
@@ -61,7 +62,7 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
     { kind: 'h1', text: project.name },
     {
       kind: 'p',
-      text: `CAST analysis (Causal Analysis based on System Theory), exported from CAST Studio on ${now.toISOString().slice(0, 10)}.`,
+      text: `CAST analysis (Causal Analysis based on System Theory), exported from ${APP_NAME_VERSION} on ${now.toISOString().slice(0, 10)}.`,
       muted: true,
     },
   );

@@ -32,7 +32,7 @@ export function ThemeSwitch({ compact }: { compact: boolean }) {
 
   return (
     <div className="pt-1">
-      <p className="mb-1 text-[10px] font-bold tracking-wider text-ink-soft/70 uppercase">Theme</p>
+      <p className="mb-1 text-[10px] font-bold tracking-wider text-ink-soft uppercase">Theme</p>
       <div
         className="flex rounded-full border border-line bg-surface/70 p-0.5"
         role="radiogroup"

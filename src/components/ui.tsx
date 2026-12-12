@@ -104,11 +104,11 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
-/** Small uppercase label above a title, in the brand gradient. */
+/** Small uppercase label above a title, in the accent colour (gradient text is too faint this small). */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="text-xs font-bold tracking-widest uppercase">
-      <span className="text-brand">{children}</span>
+      <span className="text-accent">{children}</span>
     </p>
   );
 }

@@ -20,7 +20,7 @@ describe('buildMarkdownReport', () => {
     ]) {
       expect(md).toContain(heading);
     }
-    expect(md).toContain('exported from CAST Studio on 2026-12-01');
+    expect(md).toMatch(/exported from CAST Studio \d+\.\d+\.\d+ on 2026-12-01/);
   });
 
   it('contains the items with their links', () => {

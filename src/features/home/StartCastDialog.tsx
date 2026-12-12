@@ -155,7 +155,7 @@ function Option({
             Free
           </span>
         ) : (
-          <span className="rounded-full bg-brand px-1.5 text-[10px] font-bold tracking-wider text-white uppercase">
+          <span className="rounded-full bg-brand px-1.5 text-[10px] font-bold tracking-wider text-on-brand uppercase">
             Pro
           </span>
         )}

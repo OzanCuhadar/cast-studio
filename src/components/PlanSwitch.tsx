@@ -7,7 +7,7 @@ export function PlanSwitch() {
   const setPlan = usePlanStore((s) => s.setPlan);
   return (
     <div className="pt-1">
-      <p className="mb-1 text-[10px] font-bold tracking-wider text-ink-soft/70 uppercase">
+      <p className="mb-1 text-[10px] font-bold tracking-wider text-ink-soft uppercase">
         Plan (demo)
       </p>
       <div
@@ -25,7 +25,7 @@ export function PlanSwitch() {
             className={`flex-1 rounded-full px-2 py-1 text-xs font-semibold transition ${
               plan === p
                 ? p === 'pro'
-                  ? 'bg-brand text-white shadow-sm'
+                  ? 'bg-brand text-on-brand shadow-sm'
                   : 'bg-ink text-paper shadow-sm'
                 : 'text-ink-soft hover:text-ink'
             }`}

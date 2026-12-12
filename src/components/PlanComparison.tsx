@@ -38,7 +38,7 @@ export function ProNotice({ what }: { what: string }) {
 
 export function ProTag() {
   return (
-    <span className="bg-brand rounded-full px-1.5 py-px text-[10px] font-bold tracking-wide text-white">
+    <span className="bg-brand rounded-full px-1.5 py-px text-[10px] font-bold tracking-wide text-on-brand">
       PRO
     </span>
   );
