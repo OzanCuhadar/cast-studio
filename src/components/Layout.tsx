@@ -27,7 +27,6 @@ import { useFileStore } from '../store/fileStore';
 import type { OpenOutcome } from '../store/fileStore';
 import { ReportSidePanel } from '../features/report-view/ReportSidePanel';
 import { useLayoutStore } from '../store/layoutStore';
-import { usePlanStore } from '../store/planStore';
 import { useProjectStore } from '../store/projectStore';
 import { useUiStore } from '../store/uiStore';
 import { Logo } from './Logo';
@@ -54,7 +53,6 @@ export function Layout() {
 
   const open = useLayoutStore((s) => s.sidebarOpen);
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar);
-  const plan = usePlanStore((s) => s.plan);
   const current = useFileStore((s) => s.current);
   const save = useFileStore((s) => s.save);
   const saveAs = useFileStore((s) => s.saveAs);
@@ -261,9 +259,8 @@ export function Layout() {
                 to="/check"
                 open={open}
                 title="Check against report"
-                pro
                 icon={() => <ScanSearch size={18} />}
-                count={plan === 'pro' ? openSuggestions : 0}
+                count={openSuggestions}
                 countTitle={`${plural(openSuggestions, 'suggestion')} from the report check`}
               />
             )}

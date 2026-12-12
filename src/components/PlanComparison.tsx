@@ -1,21 +1,40 @@
 /** What the free plan includes and what Pro adds, so the split is clear everywhere. */
 import { Check, Sparkles } from 'lucide-react';
+import { usePlanStore } from '../store/planStore';
+import { Button } from './ui';
 
 const FREE_FEATURES = [
   'All five CAST steps with guiding questions and live gap checks',
   'Control structure editor: control actions, feedback, coordination and disturbances',
   'Import PDF, Word or text reports; “Show in report” for every item',
   'Highlight report sentences yourself and link them to components, control actions, hazards …',
+  'Check against report with our rules: covered, to check and missing, side by side',
   'Traceability from each loss to its recommendations',
   'Export: Markdown, Word, PDF, CSV of actions, diagram PNG',
   'Review comments saved in the file',
 ];
 
 const PRO_FEATURES = [
-  'AI drafts the CAST analysis and control structure from your report',
-  'Check against report: covered, to check and missing, side by side',
-  '“Why?” reasoning for every suggestion, and one-click Add to CAST',
+  'Claude drafts the CAST analysis and control structure from your report',
+  'Claude checks the analysis against the report and finds what is missing',
+  'Claude’s reasoning for every suggestion it makes',
 ];
+
+/** Shown instead of a feature that calls Claude while the plan is Free. */
+export function ProNotice({ what }: { what: string }) {
+  const setPlan = usePlanStore((s) => s.setPlan);
+  return (
+    <div className="space-y-2 rounded-xl border border-line bg-mist/50 p-3 text-sm">
+      <p>
+        <span className="font-semibold">{what} is part of Pro</span>, because it calls Claude. On
+        Free you can draft with our rules, or highlight and link the report yourself.
+      </p>
+      <Button variant="primary" onClick={() => setPlan('pro')}>
+        Preview Pro (demo)
+      </Button>
+    </div>
+  );
+}
 
 export function ProTag() {
   return (

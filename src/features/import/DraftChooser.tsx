@@ -15,6 +15,8 @@ import { applyDraft, draftOffline } from '../../engine/applyDraft';
 import type { Project } from '../../model/schema';
 import { Button } from '../../components/ui';
 import { ChatDraftPanel } from './ChatDraftPanel';
+import { ProNotice } from '../../components/PlanComparison';
+import { usePlanStore } from '../../store/planStore';
 
 const usd = (n: number) => `$${n < 1 ? n.toFixed(2) : n.toFixed(1)}`;
 
@@ -36,6 +38,7 @@ export function DraftChooser({
   onSkip?: () => void;
   skipLabel?: string;
 }) {
+  const plan = usePlanStore((s) => s.plan);
   const [key, setKey] = useState(getApiKey);
   /** Which Claude panel is open: API key, or the claude.ai copy & paste test. */
   const [open, setOpen] = useState<'api' | 'chat' | null>(null);
@@ -124,7 +127,7 @@ export function DraftChooser({
           </span>
           <span className="mt-1 block text-xs text-ink-soft">
             {CLAUDE_MODEL_NAME} reads the whole report: a fuller analysis with process model flaws,
-            arrow status and blame-free wording. Uses your Anthropic API key.
+            control action status and blame-free wording. Uses your Anthropic API key.
           </span>
         </button>
         <button
@@ -149,9 +152,13 @@ export function DraftChooser({
         </button>
       </div>
 
-      {open === 'chat' && <ChatDraftPanel project={project} onDone={onDone} merge={merge} />}
+      {open && plan === 'free' && <ProNotice what="Drafting with Claude" />}
 
-      {open === 'api' && (
+      {open === 'chat' && plan === 'pro' && (
+        <ChatDraftPanel project={project} onDone={onDone} merge={merge} />
+      )}
+
+      {open === 'api' && plan === 'pro' && (
         <div className="space-y-2 rounded-xl border border-line bg-mist/50 p-3">
           <ApiKeyBox value={key} onChange={setKey} />
           <p className="text-xs text-ink-soft">

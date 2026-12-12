@@ -6,13 +6,15 @@
  * 3. With AI (Pro): import the report and let Claude draft the CAST.
  * The caller asks before replacing an analysis that is open.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FileText, PenLine, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, Label, TextInput } from '../../components/ui';
 import { ImportReportDialog } from '../import/ImportReportDialog';
 import { useProjectStore } from '../../store/projectStore';
+import { ProNotice } from '../../components/PlanComparison';
+import { usePlanStore } from '../../store/planStore';
 
 type Choice = 'manual' | 'import' | 'ai';
 
@@ -21,9 +23,20 @@ export function StartCastDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [choice, setChoice] = useState<Choice | null>(null);
   const [name, setName] = useState('');
+  const plan = usePlanStore((s) => s.plan);
+  const [aiOnFree, setAiOnFree] = useState(false);
+
+  // Escape closes the dialog wherever the focus is.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   // Options 2 and 3 continue in the import dialog; its Cancel comes back here.
-  if (choice === 'import' || choice === 'ai') {
+  if (choice === 'import' || (choice === 'ai' && plan === 'pro')) {
     return (
       <ImportReportDialog
         mode={choice === 'ai' ? 'ai' : 'manual'}
@@ -38,9 +51,6 @@ export function StartCastDialog({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="start-cast-title"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
     >
       <div className="w-full max-w-lg rounded-2xl bg-surface p-6 shadow-2xl">
         <h2 id="start-cast-title" className="text-lg font-bold">
@@ -54,6 +64,7 @@ export function StartCastDialog({ onClose }: { onClose: () => void }) {
             title="Create CAST manually"
             tag="free"
             text="Start with an empty analysis and fill in the five steps yourself."
+            autoFocus
             expanded={choice === 'manual'}
             onClick={() => setChoice((c) => (c === 'manual' ? null : 'manual'))}
           />
@@ -93,8 +104,10 @@ export function StartCastDialog({ onClose }: { onClose: () => void }) {
             title="Import document and analyze with AI"
             tag="pro"
             text="Claude reads the whole report and drafts the CAST for you to check."
-            onClick={() => setChoice('ai')}
+            expanded={aiOnFree}
+            onClick={() => (plan === 'pro' ? setChoice('ai') : setAiOnFree((v) => !v))}
           />
+          {aiOnFree && plan === 'free' && <ProNotice what="Analyzing with AI" />}
         </div>
 
         <div className="mt-5 flex justify-end">
@@ -113,6 +126,7 @@ function Option({
   tag,
   text,
   expanded,
+  autoFocus,
   onClick,
 }: {
   icon: ReactNode;
@@ -121,12 +135,14 @@ function Option({
   text: string;
   /** Only for an option that opens below itself. */
   expanded?: boolean;
+  autoFocus?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-expanded={expanded}
+      autoFocus={autoFocus}
       onClick={onClick}
       className={`block w-full rounded-xl border p-3 text-left transition hover:border-ink ${
         expanded ? 'border-accent ring-2 ring-accent/30' : 'border-line'

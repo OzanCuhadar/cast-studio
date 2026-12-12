@@ -30,7 +30,7 @@ export function PlanSwitch() {
                 : 'text-ink-soft hover:text-ink'
             }`}
           >
-            {p === 'free' ? 'Free' : 'Pro'}
+            {p === 'free' ? 'Free' : 'Pro preview'}
           </button>
         ))}
       </div>
