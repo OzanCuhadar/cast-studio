@@ -19,6 +19,7 @@ const GROUP_ORDER: CollectionKey[] = [
   'events',
   'findings',
   'systemicFactors',
+  'assumptions',
   'recommendations',
   'questions',
 ];
@@ -32,6 +33,7 @@ const GROUP_TITLE: Record<CollectionKey, string> = {
   events: 'Timeline events',
   findings: 'Findings',
   systemicFactors: 'Systemic factors',
+  assumptions: 'Assumptions that turned out false',
   recommendations: 'Recommendations',
   questions: 'Open questions',
 };

@@ -5,6 +5,7 @@
 import { findItem } from '../model/items';
 import { CONTROL_LEVEL, PRIORITY_LABEL, STATUS_LABEL } from '../model/labels';
 import type { Project } from '../model/schema';
+import { CHAIN_COLUMNS, CHAIN_LABEL, lossChains } from '../model/trace';
 
 /** Quotes a value when it contains a comma, quote or line break (RFC 4180). */
 export function csvCell(value: string): string {
@@ -40,4 +41,14 @@ export function recommendationsCsv(project: Project): string {
   ]);
   // A byte order mark so Excel reads umlauts and other accents correctly.
   return `\uFEFF${[CSV_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
+/** The loss chain (Traceability → Chain) as CSV: one row per path, codes and texts per column. */
+export function lossChainCsv(project: Project): string {
+  const header = [...CHAIN_COLUMNS.map((c) => CHAIN_LABEL[c]), 'Missing'];
+  const rows = lossChains(project).map((row) => [
+    ...CHAIN_COLUMNS.map((c) => row.cells[c].map((i) => `${i.code} ${i.label}`).join('; ')),
+    row.missing ? `${CHAIN_LABEL[row.missing.column]}: ${row.missing.text}` : '',
+  ]);
+  return `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
 }

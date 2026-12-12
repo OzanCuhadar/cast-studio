@@ -99,11 +99,60 @@ export const TEMPLATES: Template[] = [
       ['disturbance', 'load', 'svc', 'Traffic spike'],
     ],
   },
+  {
+    id: 'automated-vehicle',
+    title: 'Automated vehicle',
+    description:
+      'Self-driving or driver-assist vehicle with a safety operator, the developer company and road authorities.',
+    boxes: [
+      { key: 'fed', name: 'Federal vehicle safety regulator', kind: 'organization' },
+      { key: 'state', name: 'State road authority', kind: 'organization' },
+      { key: 'dev', name: 'Developer company management', kind: 'organization' },
+      { key: 'ops', name: 'Safety and operations management', kind: 'organization' },
+      { key: 'op', name: 'Vehicle operator', kind: 'human' },
+      { key: 'ads', name: 'Automated driving system', kind: 'controller' },
+      { key: 'adas', name: 'Vehicle driver-assist (ADAS)', kind: 'controller' },
+      { key: 'veh', name: 'Vehicle', kind: 'process' },
+      { key: 'road', name: 'Road users and environment', kind: 'environment' },
+    ],
+    arrows: [
+      ['control', 'fed', 'dev', 'Safety standards and testing guidance'],
+      ['feedback', 'dev', 'fed', 'Safety self-assessments and crash reports'],
+      ['control', 'state', 'dev', 'Testing permits and conditions'],
+      ['feedback', 'dev', 'state', 'Testing notifications and incident reports'],
+      ['coordination', 'fed', 'state', 'Policy coordination'],
+      ['control', 'dev', 'ops', 'Safety policy, staffing and budget'],
+      ['feedback', 'ops', 'dev', 'Safety metrics and incident reviews'],
+      ['control', 'ops', 'op', 'Procedures, training and monitoring'],
+      ['feedback', 'op', 'ops', 'Shift reports and event logs'],
+      ['control', 'ops', 'ads', 'Software releases and operating limits'],
+      ['feedback', 'ads', 'ops', 'Disengagement and performance data'],
+      ['control', 'op', 'ads', 'Engage, disengage and take over'],
+      ['feedback', 'ads', 'op', 'Mode display and takeover alerts'],
+      ['control', 'ads', 'veh', 'Steering, throttle and braking'],
+      ['feedback', 'veh', 'ads', 'Sensor data (lidar, radar, cameras)'],
+      ['control', 'op', 'veh', 'Manual steering and braking'],
+      ['feedback', 'veh', 'op', 'View of the road and vehicle motion'],
+      ['control', 'adas', 'veh', 'Emergency braking and warnings'],
+      ['feedback', 'veh', 'adas', 'Radar and camera data'],
+      ['coordination', 'op', 'adas', 'Driver-assist on or off, collision warnings'],
+      ['coordination', 'ads', 'adas', 'Which system has control'],
+      ['disturbance', 'road', 'veh', 'Pedestrians, traffic, lighting and weather'],
+    ],
+  },
 ];
 
 /** A new analysis with the template's control structure, arranged in levels. */
 export function createFromTemplate(template: Template, name = template.title): Project {
-  let project = createEmptyProject(name);
+  return addTemplate(createEmptyProject(name), template);
+}
+
+/**
+ * Adds the template's boxes and arrows to an analysis (Step 2, empty diagram). The new boxes
+ * are placed in levels; boxes already in the diagram keep their place.
+ */
+export function addTemplate(start: Project, template: Template): Project {
+  let project = start;
   const ids: Record<string, string> = {};
   template.boxes.forEach((b, i) => {
     const r = addItem(project, 'components', {
@@ -122,9 +171,12 @@ export function createFromTemplate(template: Template, name = template.title): P
       label,
     }).project;
   }
+  const placed = new Set(start.components.map((c) => c.id));
   const positions = layoutByHierarchy(project.components, project.links);
   return {
     ...project,
-    components: project.components.map((c) => ({ ...c, position: positions[c.id] ?? c.position })),
+    components: project.components.map((c) =>
+      placed.has(c.id) ? c : { ...c, position: positions[c.id] ?? c.position },
+    ),
   };
 }

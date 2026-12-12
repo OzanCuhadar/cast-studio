@@ -119,6 +119,8 @@ export const FindingSchema = z.object({
   /** The control action / feedback arrows and timeline events this finding is about. */
   linkIds: z.array(id).default([]),
   eventIds: z.array(id).default([]),
+  /** CAST: the safety constraint(s) this finding shows were not enforced. */
+  constraintIds: z.array(id).default([]),
   /** Contribution of a controller: which kind of unsafe control action it was. */
   ucaType: UcaTypeSchema.optional(),
 });
@@ -146,6 +148,25 @@ export const SystemicCategorySchema = z.enum([
   'safetyInformation',
   'other',
 ]);
+
+/**
+ * CAST Handbook: an assumption the system relied on that turned out false, often slowly over
+ * time ("the operator will always watch the road"). Logged with what showed it was false and
+ * a leading indicator to watch in the future.
+ */
+export const AssumptionSchema = z.object({
+  id,
+  code: z.string(),
+  /** What was assumed. */
+  text: z.string(),
+  /** What showed it was false. */
+  evidence: z.string().default(''),
+  /** What to watch, so a drift is seen next time. */
+  indicator: z.string().default(''),
+  /** The boxes that held the assumption, and the systemic flaws it belongs to. */
+  componentIds: z.array(id).default([]),
+  systemicFactorIds: z.array(id).default([]),
+});
 
 export const SystemicFactorSchema = z.object({
   id,
@@ -269,6 +290,7 @@ export const CollectionKeySchema = z.enum([
   'systemicFactors',
   'recommendations',
   'questions',
+  'assumptions',
 ]);
 
 /**
@@ -330,6 +352,7 @@ export const ProjectSchema = z.object({
   questions: z.array(QuestionSchema).default([]),
   comments: z.array(CommentSchema).default([]),
   highlights: z.array(HighlightSchema).default([]),
+  assumptions: z.array(AssumptionSchema).default([]),
 });
 
 /** The schema of one item in each list, used to validate items (and fill in defaults) when added. */
@@ -344,6 +367,7 @@ export const ITEM_SCHEMA = {
   findings: FindingSchema,
   systemicFactors: SystemicFactorSchema,
   recommendations: RecommendationSchema,
+  assumptions: AssumptionSchema,
 } as const;
 
 export type Loss = z.infer<typeof LossSchema>;
@@ -364,6 +388,7 @@ export type ControlLevel = z.infer<typeof ControlLevelSchema>;
 export type Comment = z.infer<typeof CommentSchema>;
 export type SystemicCategory = z.infer<typeof SystemicCategorySchema>;
 export type SystemicFactor = z.infer<typeof SystemicFactorSchema>;
+export type Assumption = z.infer<typeof AssumptionSchema>;
 export type Priority = z.infer<typeof PrioritySchema>;
 export type RecommendationStatus = z.infer<typeof RecommendationStatusSchema>;
 export type Recommendation = z.infer<typeof RecommendationSchema>;

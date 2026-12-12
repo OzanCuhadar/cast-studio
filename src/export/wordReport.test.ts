@@ -16,8 +16,24 @@ describe('wordBlocks', () => {
       '3 Component analysis',
       '4 Systemic factors',
       '5 Improvement program',
+      'Loss chain',
       'Open gaps',
     ]);
+  });
+
+  it('has the loss chain as a table, with the first break marked', () => {
+    const i = blocks.findIndex((x) => x.kind === 'h2' && x.text === 'Loss chain');
+    const table = blocks.slice(i).find((b) => b.kind === 'table');
+    expect(table?.kind === 'table' && table.rows[0]).toEqual([
+      'L-1',
+      'H-1',
+      'SC-1',
+      'C-2',
+      'F-1',
+      'S-1',
+      'R-1',
+    ]);
+    expect(table?.kind === 'table' && table.rows.some((r) => r.includes('! Missing'))).toBe(true);
   });
 
   it('has a belief gaps table under component analysis', () => {

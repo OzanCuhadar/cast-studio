@@ -6,7 +6,8 @@
  * - "Why?" explains a mark; the buttons add or dismiss what the check suggests.
  *
  * The check result comes from the draft (offline rules or Claude, see DraftChooser); for
- * the sample report it is scripted (examples/sampleReport.ts). "Run check again" brings it
+ * the sample report it is scripted (examples/sampleReport.ts). With several reports, one is
+ * checked at a time (the same choice as the report side panel); marks, glow and counts are its. "Run check again" brings it
  * up to date: questions whose item was deleted ask again, new report-wording questions are
  * added, and items no report sentence supports any more are listed.
  */
@@ -44,7 +45,9 @@ import { LinkPicker } from '../report-view/LinkPicker';
 import { NewItemMenu } from '../report-view/NewItemMenu';
 import { PenBar } from '../report-view/PenBar';
 import { penMarks, usePen } from '../report-view/penTools';
+import { ReportTabs } from '../report-view/ReportTabs';
 import { SentenceActions } from '../report-view/SentenceActions';
+import { useShownReport } from '../report-view/shownReport';
 
 const same = (a: Target | null, b: Target | null) => a?.type === b?.type && a?.id === b?.id;
 
@@ -126,7 +129,8 @@ function DraftedBy() {
 function CheckView() {
   const [draftAgain, setDraftAgain] = useState(false);
   const project = useProject();
-  const report = project.reports[0];
+  const [report, showReport] = useShownReport(project.reports);
+  const reportId = report?.id;
   const [hover, setHover] = useState<Target | null>(null);
   const [pinned, setPinned] = useState<Target | null>(null);
   const [why, setWhy] = useState<Target | null>(null);
@@ -156,10 +160,22 @@ function CheckView() {
   }, []);
 
   const highlight: Highlight = useMemo(
-    () => ({ soft: relatedTo(project, hover), strong: relatedTo(project, pinned) }),
-    [project, hover, pinned],
+    () => ({
+      soft: relatedTo(project, hover, reportId),
+      strong: relatedTo(project, pinned, reportId),
+    }),
+    [project, hover, pinned, reportId],
   );
-  const counts = useMemo(() => checkCounts(project), [project]);
+  const counts = useMemo(() => checkCounts(project, reportId), [project, reportId]);
+
+  /** Another report: what was hovered, focused or explained belongs to the old one. */
+  const switchReport = (id: string) => {
+    if (id === reportId) return;
+    showReport(id);
+    setHover(null);
+    setPinned(null);
+    setWhy(null);
+  };
 
   const handlers: PointerHandlers = {
     onHover: setHover,
@@ -168,7 +184,7 @@ function CheckView() {
       setPinned(unpin ? null : target);
       if (unpin) return;
       // Bring the first linked part on the other side into view.
-      const links = relatedTo(project, target);
+      const links = relatedTo(project, target, reportId);
       const first =
         target.type === 'passage'
           ? [...(links?.items ?? [])].map((id) => `item-${id}`)[0]
@@ -288,6 +304,7 @@ function CheckView() {
             project={project}
             highlight={highlight}
             handlers={handlers}
+            reportId={report.id}
             focusKey={pinned ? `${pinned.type}:${pinned.id}` : null}
           />
         </div>
@@ -312,7 +329,16 @@ function CheckView() {
           <div className="mb-4 flex flex-wrap items-end gap-2">
             <div className="mr-auto">
               <Eyebrow>Report</Eyebrow>
-              <h2 className="mt-1 text-base font-semibold">{report.name}</h2>
+              {project.reports.length > 1 ? (
+                <ReportTabs
+                  reports={project.reports}
+                  shownId={report.id}
+                  onShow={switchReport}
+                  className="mt-1"
+                />
+              ) : (
+                <h2 className="mt-1 text-base font-semibold">{report.name}</h2>
+              )}
             </div>
             <div className="flex gap-1" role="tablist" aria-label="How to show the report">
               {(['document', 'sentences'] as const).map((v) => (
@@ -333,6 +359,7 @@ function CheckView() {
           </div>
           {reportView === 'sentences' ? (
             <ReportPanel
+              key={report.id}
               project={project}
               report={report}
               highlight={highlight}
@@ -340,6 +367,8 @@ function CheckView() {
             />
           ) : (
             <DocumentWithCard
+              // A new report starts without the old one's selected text.
+              key={report.id}
               project={project}
               report={report}
               pinned={pinned}
@@ -350,7 +379,14 @@ function CheckView() {
         </div>
       </div>
 
-      {why && <ReasoningPanel project={project} target={why} onClose={() => setWhy(null)} />}
+      {why && (
+        <ReasoningPanel
+          project={project}
+          target={why}
+          reportId={report.id}
+          onClose={() => setWhy(null)}
+        />
+      )}
     </div>
   );
 }

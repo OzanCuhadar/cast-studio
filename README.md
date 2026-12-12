@@ -151,8 +151,20 @@ npm run dev      # opens on http://localhost:5173
   recommendations that only fix the sharp end.
 - **Hint words** (Steps 3 and 4): click a prompt such as "Feedback delayed" or "Time
   pressure" to start a finding or systemic factor.
-- **Templates**: start from an industrial process, aviation operations or software incident
-  control structure.
+- **Templates**: start from an industrial process, aviation operations, software incident or
+  automated vehicle control structure, on the home page or in an empty Step 2.
+- **Violated safety constraint** (Step 3): each flaw says which safety constraint was not
+  enforced; a gap reminds you when it doesn't. Drafts fill it in when the hazard has only one
+  constraint.
+- **Loss chain** (Traceability → Loss chain): every path as one row, loss → hazard → violated
+  constraint → box → finding → systemic flaw → fix, with the first break marked. Also as CSV
+  and in the Word report.
+- **Assumptions that turned out false** (Step 4): what was assumed, what showed it was false,
+  what to watch; linked to boxes, flaws and report sentences.
+- **CAST Handbook questions** (Step 3): questions to ask about each box, by kind (person,
+  automation, organisation, equipment). "Ask" keeps one as an open question, "+ Finding"
+  starts the matching finding.
+- **Several reports**: the check page switches between the imported reports.
 - **Readiness**: Review & export shows a % score with a checklist per step (also in the
   sidebar), and blaming words show up as gaps.
 - **Follow-up and traceability**: status and due date on recommendations, their strength

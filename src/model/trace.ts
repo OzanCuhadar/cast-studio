@@ -1,9 +1,11 @@
 /**
  * Traceability: for every loss, the chain down to the fixes.
- *   loss → hazards → safety constraints and findings → systemic factors → recommendations
- * Breaks in the chain are listed on the node where they happen. Pure, unit-tested.
+ *   loss → hazards → violated safety constraints → findings (with their box)
+ *        → systemic factors → recommendations
+ * Breaks in the chain are listed on the node where they happen. `lossChains` gives the same
+ * chain as flat rows (one per loss, hazard, constraint and finding). Pure, unit-tested.
  */
-import type { CollectionKey, Project, RecommendationStatus } from './schema';
+import type { CollectionKey, Finding, Project, RecommendationStatus } from './schema';
 
 export interface TraceNode {
   id: string;
@@ -11,6 +13,8 @@ export interface TraceNode {
   code: string;
   label: string;
   status?: RecommendationStatus;
+  /** Findings: the box they are about. */
+  box?: { id: string; code: string; name: string };
   /** What is missing at this point of the chain, e.g. "No safety constraint". */
   breaks: string[];
   children: TraceNode[];
@@ -32,6 +36,30 @@ export function buildTraceTree(project: Project): TraceNode[] {
         breaks: [],
         children: [],
       }));
+
+  const findingNode = (finding: Finding): TraceNode => {
+    const factors = project.systemicFactors.filter((s) => s.findingIds.includes(finding.id));
+    const factorNodes = factors.map((s): TraceNode => ({
+      id: s.id,
+      key: 'systemicFactors',
+      code: s.code,
+      label: s.text,
+      breaks: [],
+      children: recNodes(s.id),
+    }));
+    const direct = recNodes(finding.id);
+    const fixed = direct.length > 0 || factorNodes.some((n) => n.children.length > 0);
+    const box = project.components.find((c) => c.id === finding.componentId);
+    return {
+      id: finding.id,
+      key: 'findings',
+      code: finding.code,
+      label: finding.text,
+      box: box && { id: box.id, code: box.code, name: box.name },
+      breaks: NEEDS_FIX.has(finding.category) && !fixed ? ['No recommendation fixes this'] : [],
+      children: [...factorNodes, ...direct],
+    };
+  };
 
   return project.losses.map((loss) => {
     const hazards = project.hazards.filter((h) => h.lossIds.includes(loss.id));
@@ -60,32 +88,19 @@ export function buildTraceTree(project: Project): TraceNode[] {
               code: c.code,
               label: c.text,
               breaks: [],
-              children: [],
+              children: findings.filter((f) => f.constraintIds.includes(c.id)).map(findingNode),
             })),
-            ...findings.map((finding): TraceNode => {
-              const factors = project.systemicFactors.filter((s) =>
-                s.findingIds.includes(finding.id),
-              );
-              const factorNodes = factors.map((s): TraceNode => ({
-                id: s.id,
-                key: 'systemicFactors',
-                code: s.code,
-                label: s.text,
-                breaks: [],
-                children: recNodes(s.id),
-              }));
-              const direct = recNodes(finding.id);
-              const fixed = direct.length > 0 || factorNodes.some((n) => n.children.length > 0);
-              return {
-                id: finding.id,
-                key: 'findings',
-                code: finding.code,
-                label: finding.text,
-                breaks:
-                  NEEDS_FIX.has(finding.category) && !fixed ? ['No recommendation fixes this'] : [],
-                children: [...factorNodes, ...direct],
-              };
-            }),
+            // Findings that name none of this hazard's constraints stay under the hazard.
+            ...findings
+              .filter((f) => !constraints.some((c) => f.constraintIds.includes(c.id)))
+              .map((f) => {
+                const node = findingNode(f);
+                const unnamed =
+                  NEEDS_FIX.has(f.category) && constraints.length > 0
+                    ? ['No violated constraint']
+                    : [];
+                return { ...node, breaks: [...unnamed, ...node.breaks] };
+              }),
           ],
         };
       }),
@@ -112,4 +127,116 @@ export function involvedIn(project: Project, factorId: string): Set<string> {
 /** All breaks in the tree, for a count in the page header. */
 export function countBreaks(nodes: TraceNode[]): number {
   return nodes.reduce((n, node) => n + node.breaks.length + countBreaks(node.children), 0);
+}
+
+/** One cell of the loss chain: the items at that point (several flaws or fixes are possible). */
+export interface ChainItem {
+  key: CollectionKey;
+  id: string;
+  code: string;
+  label: string;
+}
+
+export const CHAIN_COLUMNS = [
+  'loss',
+  'hazard',
+  'constraint',
+  'box',
+  'finding',
+  'flaw',
+  'fix',
+] as const;
+export type ChainColumn = (typeof CHAIN_COLUMNS)[number];
+
+export const CHAIN_LABEL: Record<ChainColumn, string> = {
+  loss: 'Loss',
+  hazard: 'Hazard',
+  constraint: 'Violated constraint',
+  box: 'Box',
+  finding: 'Finding',
+  flaw: 'Systemic flaw',
+  fix: 'Fix',
+};
+
+export interface ChainRow {
+  cells: Record<ChainColumn, ChainItem[]>;
+  /** The first point where the chain breaks, and why. */
+  missing?: { column: ChainColumn; text: string };
+}
+
+/**
+ * The loss chain as rows, read left to right:
+ * loss → hazard → violated constraint → box → finding → systemic flaw → fix.
+ * One row per path down to a finding that needs a fix; a path that stops early is one row
+ * that says where it stops.
+ */
+export function lossChains(project: Project): ChainRow[] {
+  const item = (key: CollectionKey, x: { id: string; code: string }, label: string): ChainItem => ({
+    key,
+    id: x.id,
+    code: x.code,
+    label,
+  });
+  const rows: ChainRow[] = [];
+  const row = (cells: Partial<Record<ChainColumn, ChainItem[]>>, missing?: ChainRow['missing']) => {
+    const full = Object.fromEntries(CHAIN_COLUMNS.map((c) => [c, cells[c] ?? []])) as Record<
+      ChainColumn,
+      ChainItem[]
+    >;
+    rows.push({ cells: full, missing });
+  };
+  const fixesOf = (ids: string[]) =>
+    project.recommendations
+      .filter((r) => r.addressesIds.some((a) => ids.includes(a)))
+      .map((r) => item('recommendations', r, r.text));
+
+  for (const loss of project.losses) {
+    const L = [item('losses', loss, loss.text)];
+    const hazards = project.hazards.filter((h) => h.lossIds.includes(loss.id));
+    if (hazards.length === 0) {
+      row({ loss: L }, { column: 'hazard', text: 'No hazard leads to this loss' });
+      continue;
+    }
+    for (const hazard of hazards) {
+      const H = [item('hazards', hazard, hazard.text)];
+      const constraints = project.constraints.filter((c) => c.hazardIds.includes(hazard.id));
+      if (constraints.length === 0) {
+        row({ loss: L, hazard: H }, { column: 'constraint', text: 'No safety constraint' });
+        continue;
+      }
+      for (const constraint of constraints) {
+        const C = [item('constraints', constraint, constraint.text)];
+        const findings = project.findings.filter(
+          (f) => NEEDS_FIX.has(f.category) && f.constraintIds.includes(constraint.id),
+        );
+        if (findings.length === 0) {
+          row(
+            { loss: L, hazard: H, constraint: C },
+            { column: 'finding', text: 'No finding shows how this constraint was violated' },
+          );
+          continue;
+        }
+        for (const finding of findings) {
+          const box = project.components.find((c) => c.id === finding.componentId);
+          const flaws = project.systemicFactors.filter((s) => s.findingIds.includes(finding.id));
+          const fixes = fixesOf([finding.id, ...flaws.map((s) => s.id)]);
+          row(
+            {
+              loss: L,
+              hazard: H,
+              constraint: C,
+              box: box ? [item('components', box, box.name)] : [],
+              finding: [item('findings', finding, finding.text)],
+              flaw: flaws.map((s) => item('systemicFactors', s, s.text)),
+              fix: fixes,
+            },
+            fixes.length === 0
+              ? { column: 'fix', text: 'No recommendation fixes this' }
+              : undefined,
+          );
+        }
+      }
+    }
+  }
+  return rows;
 }

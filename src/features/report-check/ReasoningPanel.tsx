@@ -16,10 +16,13 @@ import { ITEM_MARK, PASSAGE_MARK } from './markStyles';
 export function ReasoningPanel({
   project,
   target,
+  reportId,
   onClose,
 }: {
   project: Project;
   target: Target;
+  /** The shown report: a passage number is read in it. */
+  reportId?: string;
   onClose: () => void;
 }) {
   return (
@@ -30,7 +33,7 @@ export function ReasoningPanel({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 text-sm">
           {target.type === 'passage' ? (
-            <PassageReasoning project={project} passageId={target.id} />
+            <PassageReasoning project={project} passageId={target.id} reportId={reportId} />
           ) : (
             <ItemReasoning project={project} itemId={target.id} />
           )}
@@ -52,12 +55,20 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function PassageReasoning({ project, passageId }: { project: Project; passageId: string }) {
-  const mark = PASSAGE_MARK[passageMark(project, passageId)];
-  const suggestions = suggestionsFor(project, passageId);
-  const notes = [...new Set(evidenceNotes(project, passageId).map((e) => e.note ?? ''))].filter(
-    Boolean,
-  );
+function PassageReasoning({
+  project,
+  passageId,
+  reportId,
+}: {
+  project: Project;
+  passageId: string;
+  reportId?: string;
+}) {
+  const mark = PASSAGE_MARK[passageMark(project, passageId, reportId)];
+  const suggestions = suggestionsFor(project, passageId, reportId);
+  const notes = [
+    ...new Set(evidenceNotes(project, passageId, undefined, reportId).map((e) => e.note ?? '')),
+  ].filter(Boolean);
   return (
     <>
       <Heading>

@@ -247,6 +247,27 @@ export function PrintReportPage() {
             id={s.id}
           />
         ))}
+        {project.assumptions.length > 0 && (
+          <>
+            <h3 className="mt-3 text-sm font-semibold">Assumptions that turned out false</h3>
+            {project.assumptions.map((a) => (
+              <Line
+                key={a.id}
+                code={a.code}
+                text={a.text}
+                extra={[
+                  a.evidence ? `shown false by: ${a.evidence}` : '',
+                  a.indicator ? `watch: ${a.indicator}` : '',
+                  a.componentIds.length > 0 ? `held by ${codes(a.componentIds)}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                project={project}
+                id={a.id}
+              />
+            ))}
+          </>
+        )}
       </Section>
 
       <Section title="5 Improvement program">

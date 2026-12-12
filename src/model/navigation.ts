@@ -19,6 +19,7 @@ export function itemPath(project: Project, key: CollectionKey, id: string): stri
       return finding ? `/step/3?component=${finding.componentId}` : '/step/3';
     }
     case 'systemicFactors':
+    case 'assumptions':
       return '/step/4';
     case 'recommendations':
       return '/step/5';

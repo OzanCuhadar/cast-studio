@@ -33,6 +33,7 @@ import {
 } from '../model/labels';
 import type { FindingCategory, Project } from '../model/schema';
 import { checkProject } from '../rules/completeness';
+import { CHAIN_COLUMNS, CHAIN_LABEL, lossChains } from '../model/trace';
 
 export type Block =
   | { kind: 'h1' | 'h2' | 'h3'; text: string }
@@ -209,6 +210,20 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
     });
   }
   if (project.systemicFactors.length === 0) none();
+  if (project.assumptions.length > 0) {
+    out.push({ kind: 'h3', text: 'Assumptions that turned out false' });
+    out.push({
+      kind: 'table',
+      header: ['Code', 'What was assumed', 'What showed it was false', 'What to watch', 'Held by'],
+      rows: project.assumptions.map((a) => [
+        a.code,
+        a.text,
+        a.evidence,
+        a.indicator,
+        codes([...a.componentIds, ...a.systemicFactorIds]),
+      ]),
+    });
+  }
 
   // ---- Step 5 ----
   out.push({ kind: 'h2', text: '5 Improvement program' });
@@ -246,6 +261,30 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
       ]),
     });
   } else none();
+
+  // ---- Loss chain ----
+  const chains = lossChains(project);
+  if (chains.length > 0) {
+    out.push({ kind: 'h2', text: 'Loss chain' });
+    out.push({
+      kind: 'p',
+      text: 'Each row follows one loss to the safety constraint that was not enforced, the box and finding that show how, the systemic flaw behind it and the fix.',
+      muted: true,
+    });
+    out.push({
+      kind: 'table',
+      header: CHAIN_COLUMNS.map((c) => CHAIN_LABEL[c]),
+      rows: chains.map((row) =>
+        CHAIN_COLUMNS.map((c) =>
+          row.cells[c].length > 0
+            ? row.cells[c].map((i) => i.code).join(', ')
+            : row.missing?.column === c
+              ? '! Missing'
+              : '',
+        ),
+      ),
+    });
+  }
 
   // ---- Gaps ----
   out.push({ kind: 'h2', text: 'Open gaps' });

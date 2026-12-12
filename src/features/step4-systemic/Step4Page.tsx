@@ -20,6 +20,7 @@ import {
   PageHeader,
   Select,
   TextArea,
+  TextInput,
 } from '../../components/ui';
 import { SYSTEMIC_CATEGORY, SYSTEMIC_HINTS } from '../../model/labels';
 import { HintChips } from '../../components/HintChips';
@@ -188,6 +189,7 @@ export function Step4Page() {
               ))}
             </ul>
           </Card>
+          <AssumptionsCard />
           <Card title="Gaps in step 4">
             <GapList gaps={gaps} />
           </Card>
@@ -225,5 +227,100 @@ export function Step4Page() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** CAST Handbook: assumptions the system relied on that turned out false (often over time). */
+function AssumptionsCard() {
+  const project = useProject();
+  const add = useProjectStore((s) => s.add);
+  const update = useProjectStore((s) => s.update);
+  const remove = useProjectStore((s) => s.removeWithConfirm);
+  const boxes = project.components.map((c) => ({ id: c.id, code: c.code, name: c.name }));
+  return (
+    <Card
+      title="Assumptions that turned out false"
+      description="Accidents often happen when something everyone relied on stopped being true, slowly and unnoticed. What was assumed, what showed it was false, and what to watch so the drift is seen next time."
+      actions={<Button onClick={() => add('assumptions', { text: '' })}>+ Add assumption</Button>}
+    >
+      {project.assumptions.length === 0 && (
+        <EmptyState>
+          No assumptions yet. For example: “The safety operator will always watch the road.”
+        </EmptyState>
+      )}
+      <ul className="space-y-4">
+        {project.assumptions.map((a) => (
+          <li key={a.id} data-item={a.id} className="space-y-2 rounded-lg border border-line p-3">
+            <div className="flex flex-wrap items-start gap-2">
+              <div className="pt-6">
+                <Code>{a.code}</Code>
+              </div>
+              <div className="grid min-w-0 flex-1 gap-2 @3xl:grid-cols-3">
+                <div>
+                  <Label htmlFor={`${a.id}-text`}>What was assumed</Label>
+                  <TextArea
+                    id={`${a.id}-text`}
+                    value={a.text}
+                    onChange={(e) => update('assumptions', a.id, { text: e.target.value })}
+                  />
+                  <BlameHint text={a.text} />
+                </div>
+                <div>
+                  <Label htmlFor={`${a.id}-evidence`}>What showed it was false</Label>
+                  <TextArea
+                    id={`${a.id}-evidence`}
+                    value={a.evidence}
+                    onChange={(e) => update('assumptions', a.id, { evidence: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor={`${a.id}-indicator`}>What to watch</Label>
+                  <TextInput
+                    id={`${a.id}-indicator`}
+                    placeholder="e.g. share of shifts with phone use"
+                    value={a.indicator}
+                    onChange={(e) => update('assumptions', a.id, { indicator: e.target.value })}
+                  />
+                </div>
+              </div>
+              <span className="inline-flex gap-1 pt-5">
+                <CommentButton itemId={a.id} label={a.code} />
+                <InReportButton itemId={a.id} label={a.code} />
+              </span>
+              <Button
+                variant="ghost"
+                className="mt-5"
+                aria-label={`Delete ${a.code}`}
+                onClick={() => remove('assumptions', a.id)}
+              >
+                <X />
+              </Button>
+            </div>
+            <div className="space-y-1 pl-14">
+              <LinkChips
+                label="Held by"
+                options={boxes}
+                selected={a.componentIds}
+                emptyText="no boxes in step 2"
+                onToggle={(id) =>
+                  update('assumptions', a.id, { componentIds: toggleId(a.componentIds, id) })
+                }
+              />
+              <LinkChips
+                label="Part of flaw"
+                options={project.systemicFactors}
+                selected={a.systemicFactorIds}
+                emptyText="no systemic factors yet"
+                onToggle={(id) =>
+                  update('assumptions', a.id, {
+                    systemicFactorIds: toggleId(a.systemicFactorIds, id),
+                  })
+                }
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

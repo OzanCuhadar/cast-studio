@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { ConnectionMode, Controls, ReactFlow } from '@xyflow/react';
 import type { NodeChangeset } from '@xyflow/react';
-import { itemMark, linkedPassages } from '../../model/evidence';
+import { itemMark } from '../../model/evidence';
 import { COMPONENT_KIND_LABEL } from '../../model/labels';
 import type { ComponentKind, Project } from '../../model/schema';
 import { CastEdge } from '../step2-structure/CastEdge';
@@ -14,7 +14,7 @@ import { DiagramGrid } from '../../components/DiagramGrid';
 import { edgeEnds, MISSING_COLOR } from '../step2-structure/handles';
 import { boxRects, layoutArrows } from '../step2-structure/edgeGeometry';
 import { groupStatus } from '../../model/linkGroups';
-import { ghostId, ghostSuggestions, glowLevel, isDimmed } from './highlight';
+import { ghostId, ghostSuggestions, glowLevel, isDimmed, passagesIn } from './highlight';
 import type { Highlight, PointerHandlers } from './highlight';
 import { DIM, ITEM_MARK, PASSAGE_MARK, glowClass } from './markStyles';
 import { WhyButton } from './marks';
@@ -28,6 +28,8 @@ interface PanelProps {
   project: Project;
   highlight: Highlight;
   handlers: PointerHandlers;
+  /** The shown report: the list shows its questions and the sentences of it each item uses. */
+  reportId?: string;
   /** Changes when the user focuses something new; the diagram then moves it to the middle. */
   focusKey?: string | null;
 }
@@ -59,7 +61,7 @@ export function CastPanel(props: PanelProps) {
   );
 }
 
-function DiagramView({ project, highlight, handlers, focusKey = null }: PanelProps) {
+function DiagramView({ project, highlight, handlers, reportId, focusKey = null }: PanelProps) {
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
   const ghosts = useMemo(() => ghostSuggestions(project), [project]);
 
@@ -76,7 +78,7 @@ function DiagramView({ project, highlight, handlers, focusKey = null }: PanelPro
         kind: c.kind,
         findingCount: 0,
         mark: itemMark(project, c.id),
-        badges: linkedPassages(project, c.id),
+        badges: passagesIn(project, c.id, reportId),
         glow: glowLevel(highlight, 'items', c.id),
         dim: isDimmed(highlight, 'items', c.id),
       },
@@ -107,7 +109,7 @@ function DiagramView({ project, highlight, handlers, focusKey = null }: PanelPro
       };
     });
     return [...real, ...proposed];
-  }, [project, ghosts, measured, highlight]);
+  }, [project, ghosts, measured, highlight, reportId]);
 
   const edges: CastFlowEdge[] = useMemo(() => {
     // Real arrows: one per pair of boxes and type; it glows if any of its actions glows.
@@ -223,10 +225,11 @@ const GROUPS = [
   ['questions', 'Questions to answer'],
 ] as const;
 
-function ItemsView({ project, highlight, handlers }: PanelProps) {
-  const ghosts = ghostSuggestions(project);
+function ItemsView({ project, highlight, handlers, reportId }: PanelProps) {
+  const fromReport = (s: { reportId: string }) => reportId === undefined || s.reportId === reportId;
+  const ghosts = ghostSuggestions(project).filter(fromReport);
   const otherOpen = project.suggestions.filter(
-    (s) => s.status === 'open' && s.proposal.key !== 'components',
+    (s) => s.status === 'open' && s.proposal.key !== 'components' && fromReport(s),
   );
 
   const label = (item: { name?: string; text?: string; description?: string; label?: string }) =>
@@ -285,7 +288,7 @@ function ItemsView({ project, highlight, handlers }: PanelProps) {
             <ul className="space-y-1">
               {items.map((item) => {
                 const mark = ITEM_MARK[itemMark(project, item.id)];
-                const passages = linkedPassages(project, item.id);
+                const passages = passagesIn(project, item.id, reportId);
                 const target = { type: 'item' as const, id: item.id };
                 const kindLabel =
                   key === 'components' && item.kind

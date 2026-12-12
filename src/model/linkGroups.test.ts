@@ -181,6 +181,7 @@ describe('orderedAccidentPath', () => {
     actually: '',
     linkIds: [],
     eventIds: [],
+    constraintIds: [],
   });
   const event = (actor: string): TimelineEvent => ({
     id: actor,

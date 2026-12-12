@@ -1,5 +1,6 @@
 /**
- * Screen state shared across pages, not saved: the report panel on the right and the pen.
+ * Screen state shared across pages, not saved: the report panel on the right, the pen and
+ * which report is shown.
  * The panel can be open without an item ("browse": read the report, select sentences, link
  * them to anything), or for one item (its related sentences; new links go to that item).
  */
@@ -32,6 +33,9 @@ interface UiState {
   setPenMode: (mode: PenMode) => void;
   penColour: PenColour;
   setPenColour: (colour: PenColour) => void;
+  /** The report shown where one report is read at a time (the side panel, the check page). */
+  shownReportId: string | null;
+  showReport: (reportId: string) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -52,4 +56,6 @@ export const useUiStore = create<UiState>()((set) => ({
     })),
   penColour: null,
   setPenColour: (penColour) => set({ penColour }),
+  shownReportId: null,
+  showReport: (shownReportId) => set({ shownReportId }),
 }));

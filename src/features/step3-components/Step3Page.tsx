@@ -29,7 +29,8 @@ import {
 } from '../../model/labels';
 import { toggleId } from '../../model/operations';
 import type { CastComponent, Finding, UcaType } from '../../model/schema';
-import { checkProject } from '../../rules/completeness';
+import { NEEDS_FIX, checkProject } from '../../rules/completeness';
+import { handbookQuestions, questionAbout } from '../../rules/handbookQuestions';
 import { useProject, useProjectStore } from '../../store/projectStore';
 
 const UCA_TYPES = Object.keys(UCA_LABEL) as UcaType[];
@@ -114,6 +115,12 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
     .filter((l) => l.sourceId === component.id || l.targetId === component.id)
     .map((l) => ({ id: l.id, code: l.code, text: l.label }));
   const eventOptions = project.events.map((e) => ({ id: e.id, code: e.code, text: e.description }));
+  /** The constraints of the finding's own hazards first: those are the likely violated ones. */
+  const constraintsFor = (finding: Finding) => {
+    const mine = (c: { hazardIds: string[] }) =>
+      c.hazardIds.some((h) => finding.hazardIds.includes(h));
+    return [...project.constraints.filter(mine), ...project.constraints.filter((c) => !mine(c))];
+  };
   // Equipment gets physical failures instead of process model flaws (it has no beliefs).
   const categories = categoriesFor(
     component.kind,
@@ -140,6 +147,7 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
           <span className="font-semibold text-ink">physical failures and missing barriers</span>.
         </p>
       )}
+      <HandbookQuestions component={component} />
       {categories.map((category) => {
         const items = findings.filter((f) => f.category === category);
         return (
@@ -249,6 +257,19 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                         })
                       }
                     />
+                    {NEEDS_FIX.has(category) && (
+                      <LinkChips
+                        label="Violated constraint"
+                        options={constraintsFor(finding)}
+                        selected={finding.constraintIds}
+                        emptyText="no safety constraints in step 1"
+                        onToggle={(id) =>
+                          update('findings', finding.id, {
+                            constraintIds: toggleId(finding.constraintIds, id),
+                          })
+                        }
+                      />
+                    )}
                     <LinkChips
                       label="About arrows"
                       options={arrows}
@@ -323,5 +344,59 @@ function UcaChips({ finding }: { finding: Finding }) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * CAST Handbook questions for this kind of box. "Ask" keeps one as an open question of the
+ * analysis (answered later by a finding); "+ Finding" starts a finding of the matching kind.
+ */
+function HandbookQuestions({ component }: { component: CastComponent }) {
+  const project = useProject();
+  const add = useProjectStore((s) => s.add);
+  const questions = handbookQuestions(component.kind);
+  if (questions.length === 0) return null;
+  const asked = new Set(project.questions.map((q) => q.text.trim()));
+  return (
+    <details className="rounded-2xl border border-line bg-surface/90 px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-semibold">
+        Questions to ask about {component.name || 'this box'}{' '}
+        <span className="font-normal text-ink-soft">(CAST Handbook)</span>
+      </summary>
+      <ul className="mt-2 space-y-1.5">
+        {questions.map((q) => {
+          const text = questionAbout(component.name, q);
+          const isAsked = asked.has(text);
+          return (
+            <li key={q.text} className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-[1_1_16rem]">{q.text}</span>
+              <span className="text-xs text-ink-soft">{FINDING_CATEGORY[q.category].title}</span>
+              <Button
+                variant="ghost"
+                disabled={isAsked}
+                title="Keep it as an open question; a finding answers it later"
+                onClick={() => add('questions', { text })}
+              >
+                {isAsked ? '✓ Asked' : 'Ask'}
+              </Button>
+              <Button
+                variant="ghost"
+                title={`Start a finding: ${FINDING_CATEGORY[q.category].title}`}
+                onClick={() =>
+                  add('findings', {
+                    componentId: component.id,
+                    category: q.category,
+                    text: '',
+                    hazardIds: [],
+                  })
+                }
+              >
+                + Finding
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

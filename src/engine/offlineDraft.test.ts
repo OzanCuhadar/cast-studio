@@ -320,3 +320,62 @@ describe('drafting again', () => {
     expect(counts(cleared).every((n) => n === 0)).toBe(true);
   });
 });
+
+describe('violated constraints', () => {
+  it('a finding gets the only constraint of its hazards, never a guess between two', () => {
+    const draft = {
+      ...emptyDraft(),
+      hazards: [
+        { ref: 'H1', text: 'Tank overflows', lossRefs: [], passageIds: [], reasons: [] },
+        { ref: 'H2', text: 'Water reaches power', lossRefs: [], passageIds: [], reasons: [] },
+      ],
+      constraints: [
+        { text: 'Stop filling in time', hazardRefs: ['H1'], passageIds: [], reasons: [] },
+        { text: 'Keep power dry', hazardRefs: ['H2'], passageIds: [], reasons: [] },
+        { text: 'Shield the panel', hazardRefs: ['H2'], passageIds: [], reasons: [] },
+      ],
+      components: [
+        {
+          name: 'Controller',
+          kind: 'controller' as const,
+          responsibilities: '',
+          passageIds: [],
+          reasons: [],
+        },
+      ],
+      findings: [
+        {
+          ref: 'F1',
+          component: 'Controller',
+          category: 'contribution' as const,
+          text: 'Kept filling',
+          hazardRefs: ['H1'],
+          believed: '',
+          actually: '',
+          arrowRefs: [],
+          passageIds: [],
+          reasons: [],
+        },
+        {
+          ref: 'F2',
+          component: 'Controller',
+          category: 'contribution' as const,
+          text: 'Wet panel',
+          hazardRefs: ['H2'],
+          believed: '',
+          actually: '',
+          arrowRefs: [],
+          passageIds: [],
+          reasons: [],
+        },
+      ],
+    };
+    const p = applyDraft(createEmptyProject('T'), [], draft, 'rules');
+    const [f1, f2] = p.findings.filter((f) => f.category === 'contribution');
+    expect(f1!.constraintIds).toEqual([p.constraints[0]!.id]);
+    expect(f2!.constraintIds).toEqual([]);
+    expect(
+      checkProject(p).filter((g) => g.rule === 'finding-without-violated-constraint'),
+    ).toHaveLength(1);
+  });
+});

@@ -62,6 +62,11 @@ export function readiness(project: Project): Readiness {
       label: 'Arrows that did not work are explained',
       ok: has.findings && none('broken-arrow-unexplained'),
     },
+    {
+      step: 3,
+      label: 'Each flaw names the violated constraint',
+      ok: has.findings && none('finding-without-violated-constraint'),
+    },
     { step: 3, label: 'Blame-free wording', ok: has.findings && none('blame-language') },
 
     { step: 4, label: 'Systemic factors found', ok: has.factors },

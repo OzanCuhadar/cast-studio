@@ -164,7 +164,10 @@ describe('import of a real NTSB report', () => {
     expect(project.components).toHaveLength(draft.components.length);
     const gaps = checkProject(project);
     expect(gaps.filter((g) => g.rule === 'broken-arrow-unexplained')).toEqual([]);
-    expect(readiness(project).percent).toBeGreaterThanOrEqual(90);
+    // Below 100 on purpose: some findings have several candidate constraints, and which one
+    // was violated is the engineer's call (the "violated constraint" check stays open).
+    expect(readiness(project).percent).toBeGreaterThanOrEqual(85);
+    expect(project.findings.some((f) => f.constraintIds.length > 0)).toBe(true);
     expect(orderedAccidentPath(project).steps.length).toBeGreaterThan(5);
   });
 });

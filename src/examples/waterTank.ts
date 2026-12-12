@@ -139,6 +139,7 @@ export function createWaterTankExample(): Project {
         category: 'contribution',
         text: 'The display showed the last reading but did not mark it as old.',
         hazardIds: [H1],
+        constraintIds: [SC1],
         linkIds: [FB1],
       },
       {
@@ -158,6 +159,7 @@ export function createWaterTankExample(): Project {
         hazardIds: [H1],
         believed: 'The level was 62 %, so filling could continue.',
         actually: 'The tank was almost full and still rising.',
+        constraintIds: [SC1],
         linkIds: [FB2],
       },
       {
@@ -177,6 +179,17 @@ export function createWaterTankExample(): Project {
         text: 'The feedback could not show the difference between live data and old data.',
         findingIds: [F1, F3],
         involvedIds: [controller, operator],
+      },
+    ],
+    assumptions: [
+      {
+        id: newId(),
+        code: 'A-1',
+        text: 'A reading on the display is always the current level.',
+        evidence: 'The sensor link dropped and the display kept the last value without any mark.',
+        indicator: 'Number of sensor link drops per month and how long each lasted.',
+        componentIds: [controller, operator],
+        systemicFactorIds: [S1],
       },
     ],
     recommendations: [

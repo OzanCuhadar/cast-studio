@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createImportedReportDemo } from '../../examples/sampleReport';
-import { glowLevel, isDimmed, relatedTo } from './highlight';
+import { checkCounts, glowLevel, isDimmed, passagesIn, relatedTo } from './highlight';
 import type { Highlight } from './highlight';
 
 const project = createImportedReportDemo();
@@ -30,5 +30,31 @@ describe('hover (soft) and click (strong) highlighting', () => {
     };
     expect(glowLevel(h, 'items', operator)).toBe('soft');
     expect(isDimmed(h, 'items', operator)).toBe(false);
+  });
+});
+
+describe('several reports: the shown one decides', () => {
+  // A second report with the same sentence numbers that nothing is linked to yet.
+  const first = project.reports[0]!;
+  const two = { ...project, reports: [first, { ...first, id: 'second', name: 'Second' }] };
+
+  it('a sentence number glows its items only in its own report', () => {
+    const passage = { type: 'passage' as const, id: '2.3' };
+    expect(relatedTo(two, passage, first.id)?.items.has(controller)).toBe(true);
+    expect(relatedTo(two, passage, 'second')?.items.size).toBe(0);
+  });
+
+  it("an item's sentences are those of the shown report", () => {
+    const item = { type: 'item' as const, id: controller };
+    expect(relatedTo(two, item, first.id)?.passages.has('2.3')).toBe(true);
+    expect(relatedTo(two, item, 'second')?.passages.size).toBe(0);
+    expect(passagesIn(two, controller, 'second')).toEqual([]);
+  });
+
+  it('counts only the shown report, and all reports without one', () => {
+    const one = checkCounts(two, first.id);
+    expect(checkCounts(two, 'second').covered).toBe(0);
+    expect(checkCounts(two, 'second').beyond).toBe(one.beyond);
+    expect(checkCounts(two).covered).toBe(one.covered);
   });
 });

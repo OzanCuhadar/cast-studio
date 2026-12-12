@@ -5,6 +5,8 @@
  * undone (the history is not saved).
  */
 import { create } from 'zustand';
+import { addTemplate } from '../examples/templates';
+import type { Template } from '../examples/templates';
 import { persist } from 'zustand/middleware';
 import { storeEmbeddedPdfs } from '../import/pdfStore';
 import {
@@ -73,6 +75,8 @@ interface ProjectState {
   removeWithConfirm: (key: CollectionKey, id: string) => void;
   /** Step 2 "Arrange": controllers above what they control. */
   arrange: () => void;
+  /** Step 2: adds a starter control structure to the open analysis (one undo step). */
+  applyTemplate: (template: Template) => void;
   undo: () => void;
   redo: () => void;
   /** Report check: "Add to CAST" / "Add to diagram". Returns why it could not, or null. */
@@ -178,6 +182,7 @@ export const useProjectStore = create<ProjectState>()(
           if (message && !window.confirm(`${message}\n\nYou can undo this with Ctrl+Z.`)) return;
           change((p) => removeItem(p, key, id));
         },
+        applyTemplate: (template) => change((p) => addTemplate(p, template)),
         arrange: () =>
           change((p) => {
             const positions = layoutByHierarchy(p.components, p.links);

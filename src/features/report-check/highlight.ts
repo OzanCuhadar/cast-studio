@@ -1,5 +1,5 @@
 /** What is linked to what on the check page, so both sides can glow together. Pure functions. */
-import { itemMark, linkedItems, linkedPassages, passageMark } from '../../model/evidence';
+import { comparePassageIds, itemMark, linkedItems, passageMark } from '../../model/evidence';
 import type { Project, Suggestion } from '../../model/schema';
 
 /** Something the user points at: a report passage, or a CAST item / diagram box. */
@@ -47,22 +47,45 @@ export function isDimmed(h: Highlight, side: keyof Related, id: string): boolean
   return !!h.strong && glowLevel(h, side, id) === undefined;
 }
 
-/** Everything that should glow when the user points at `target`. */
-export function relatedTo(project: Project, target: Target | null): Related | null {
+/** Same report, or any report when `reportId` is not given (ids like "2.3" repeat across reports). */
+const inReport = (x: { reportId: string }, reportId?: string) =>
+  reportId === undefined || x.reportId === reportId;
+
+/** Passage ids of one report (or of all reports) that a CAST item is based on, in order. */
+export function passagesIn(project: Project, itemId: string, reportId?: string): string[] {
+  const ids = project.evidence
+    .filter((e) => e.status === 'accepted' && e.itemId === itemId && inReport(e, reportId))
+    .map((e) => e.passageId);
+  return [...new Set(ids)].sort(comparePassageIds);
+}
+
+/**
+ * Everything that should glow when the user points at `target`. Passages are those of the
+ * shown report (`reportId`), so a sentence of another report with the same number stays dark.
+ */
+export function relatedTo(
+  project: Project,
+  target: Target | null,
+  reportId?: string,
+): Related | null {
   if (!target) return null;
   if (target.type === 'passage') {
     const ghosts = ghostSuggestions(project)
-      .filter((s) => s.passageId === target.id)
+      .filter((s) => s.passageId === target.id && inReport(s, reportId))
       .map(ghostId);
     return {
       passages: new Set([target.id]),
-      items: new Set([...linkedItems(project, target.id), ...ghosts]),
+      items: new Set([...linkedItems(project, target.id, reportId), ...ghosts]),
     };
   }
   const ghost = ghostSuggestions(project).find((s) => ghostId(s) === target.id);
-  if (ghost) return { passages: new Set([ghost.passageId]), items: new Set([target.id]) };
+  if (ghost)
+    return {
+      passages: new Set(inReport(ghost, reportId) ? [ghost.passageId] : []),
+      items: new Set([target.id]),
+    };
   return {
-    passages: new Set(linkedPassages(project, target.id)),
+    passages: new Set(passagesIn(project, target.id, reportId)),
     items: new Set([target.id]),
   };
 }
@@ -75,9 +98,11 @@ export interface CheckCounts {
   beyond: number;
 }
 
-export function checkCounts(project: Project): CheckCounts {
+/** The marks of one report's passages (all reports without `reportId`), and the CAST items no
+ * report backs. */
+export function checkCounts(project: Project, reportId?: string): CheckCounts {
   const counts: CheckCounts = { covered: 0, check: 0, missing: 0, dismissed: 0, beyond: 0 };
-  for (const report of project.reports) {
+  for (const report of project.reports.filter((r) => inReport({ reportId: r.id }, reportId))) {
     for (const passage of report.passages) {
       const mark = passageMark(project, passage.id, report.id);
       if (mark !== 'none') counts[mark] += 1;

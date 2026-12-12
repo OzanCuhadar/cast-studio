@@ -65,6 +65,8 @@ import type { CastFlowEdge } from './CastEdge';
 import { CastNode } from './CastNode';
 import type { CastFlowNode } from './CastNode';
 import { LINK_STYLE } from './handles';
+import { TEMPLATES } from '../../examples/templates';
+import type { Template } from '../../examples/templates';
 import { layoutArrows } from './edgeGeometry';
 
 const nodeTypes = { cast: CastNode };
@@ -94,6 +96,7 @@ export function Step2Page() {
   const removeMany = useProjectStore((s) => s.removeMany);
   const removeWithConfirm = useProjectStore((s) => s.removeWithConfirm);
   const arrange = useProjectStore((s) => s.arrange);
+  const applyTemplate = useProjectStore((s) => s.applyTemplate);
 
   const [selection, setSelection] = useState<Selection>(null);
   // "Go to it" on a gap (?item=…): select that box or arrow once, and centre it below.
@@ -394,6 +397,18 @@ export function Step2Page() {
             ids={active ? [active.boxId] : []}
           />
           <FocusCamera focusKey={jumpKey} ids={jumpItem ? [jumpItem] : []} />
+          {project.components.length === 0 && (
+            <Panel position="top-center" className="!mt-20">
+              <TemplatePicker
+                onPick={(template) => {
+                  applyTemplate(template);
+                  requestAnimationFrame(
+                    () => void flow?.fitView({ padding: 0.25, maxZoom: 1.2, duration: 300 }),
+                  );
+                }}
+              />
+            </Panel>
+          )}
           <Panel position="top-left">
             {/* select-none: dragging an arrow must not highlight the toolbar text. */}
             <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-line/80 bg-surface/90 p-1.5 shadow-[0_10px_30px_-14px_rgb(23_24_28/0.2)] backdrop-blur select-none">
@@ -1007,5 +1022,35 @@ function ArrowPanel({ group, onClear }: { group: LinkGroup; onClear: () => void 
         Delete arrow
       </Button>
     </div>
+  );
+}
+
+/** An empty diagram: start from the usual controllers of a kind of accident. */
+function TemplatePicker({ onPick }: { onPick: (template: Template) => void }) {
+  return (
+    <section
+      aria-label="Start from a template"
+      className="w-[26rem] max-w-[calc(100vw-4rem)] rounded-2xl border border-line bg-surface/95 p-4 shadow-lg backdrop-blur"
+    >
+      <h2 className="text-sm font-bold">Start from a template</h2>
+      <p className="mt-0.5 text-xs text-ink-soft">
+        The usual controllers, control actions and feedback for this kind of accident. Rename,
+        delete or add boxes afterwards. Or use “+ Box” to draw your own.
+      </p>
+      <ul className="mt-3 space-y-1.5">
+        {TEMPLATES.map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              onClick={() => onPick(t)}
+              className="block w-full rounded-xl border border-line px-3 py-2 text-left transition hover:bg-ink/5"
+            >
+              <span className="text-sm font-semibold">{t.title}</span>
+              <span className="block text-xs text-ink-soft">{t.description}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

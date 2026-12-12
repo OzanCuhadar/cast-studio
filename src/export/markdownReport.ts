@@ -199,6 +199,20 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
     );
   }
   if (project.systemicFactors.length === 0) push('_None yet._');
+  if (project.assumptions.length > 0) {
+    push(
+      '',
+      '### Assumptions that turned out false',
+      '',
+      '| Code | What was assumed | What showed it was false | What to watch | Held by |',
+      '|---|---|---|---|---|',
+    );
+    for (const a of project.assumptions) {
+      push(
+        `| ${a.code} | ${cell(a.text)} | ${cell(a.evidence)} | ${cell(a.indicator)} | ${codes(project, [...a.componentIds, ...a.systemicFactorIds]) || '–'} |`,
+      );
+    }
+  }
 
   // ---- Step 5 ----
   push('', '## 5 Improvement program', '');

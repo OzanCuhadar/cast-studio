@@ -31,6 +31,7 @@ const CODE_PREFIX: Record<Exclude<CollectionKey, 'links'>, string> = {
   components: 'C',
   findings: 'F',
   systemicFactors: 'S',
+  assumptions: 'A',
   recommendations: 'R',
   questions: 'Q',
 };
@@ -57,6 +58,7 @@ export function createEmptyProject(name: string): Project {
     links: [],
     findings: [],
     systemicFactors: [],
+    assumptions: [],
     recommendations: [],
     reports: [],
     evidence: [],
@@ -189,6 +191,12 @@ export function removeItem(project: Project, key: CollectionKey, id: string): Pr
       hazardIds: without(f.hazardIds),
       linkIds: without(f.linkIds),
       eventIds: without(f.eventIds),
+      constraintIds: without(f.constraintIds),
+    })),
+    assumptions: keep(project.assumptions).map((a) => ({
+      ...a,
+      componentIds: without(a.componentIds),
+      systemicFactorIds: without(a.systemicFactorIds),
     })),
     systemicFactors: keep(project.systemicFactors).map((s) => ({
       ...s,
@@ -252,8 +260,9 @@ function countReferences(project: Project, id: string): number {
   const lists: string[][] = [
     ...project.hazards.map((h) => h.lossIds),
     ...project.constraints.map((c) => c.hazardIds),
-    ...project.findings.flatMap((f) => [f.hazardIds, f.linkIds, f.eventIds]),
+    ...project.findings.flatMap((f) => [f.hazardIds, f.linkIds, f.eventIds, f.constraintIds]),
     ...project.systemicFactors.flatMap((s) => [s.findingIds, s.involvedIds]),
+    ...project.assumptions.flatMap((a) => [a.componentIds, a.systemicFactorIds]),
     ...project.recommendations.map((r) => r.addressesIds),
     ...project.questions.flatMap((q) => [q.eventIds, q.answeredByIds]),
   ];

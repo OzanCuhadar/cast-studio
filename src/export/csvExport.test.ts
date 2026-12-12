@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWaterTankExample } from '../examples/waterTank';
 import { updateItem } from '../model/operations';
-import { CSV_COLUMNS, csvCell, recommendationsCsv } from './csvExport';
+import { CSV_COLUMNS, csvCell, lossChainCsv, recommendationsCsv } from './csvExport';
 
 describe('csvCell', () => {
   it('leaves plain text alone', () => expect(csvCell('Open valve')).toBe('Open valve'));
@@ -29,5 +29,15 @@ describe('recommendationsCsv', () => {
     expect(lines[1]).toContain(rec.code);
     expect(lines[1]).toContain('Engineering control');
     expect(lines[1]).toContain('"Pump may stop, too early"');
+  });
+});
+
+describe('lossChainCsv', () => {
+  it('has one row per path with codes and texts', () => {
+    const lines = lossChainCsv(createWaterTankExample()).trim().split('\r\n');
+    expect(lines[0]).toContain('Violated constraint');
+    expect(
+      lines.some((l) => l.startsWith('L-1 ') && l.includes('SC-1 ') && l.includes('R-1 ')),
+    ).toBe(true);
   });
 });

@@ -263,6 +263,20 @@ export function checkProject(project: Project): Gap[] {
     }
   }
 
+  // CAST: a flaw is a safety constraint that was not enforced. Which one?
+  if (project.constraints.length > 0) {
+    for (const finding of project.findings) {
+      if (!NEEDS_FIX.has(finding.category) || finding.constraintIds.length > 0) continue;
+      add({
+        rule: 'finding-without-violated-constraint',
+        step: 3,
+        severity: 'check',
+        itemId: finding.id,
+        message: `${itemLabel(finding)} does not say which safety constraint was not enforced.`,
+      });
+    }
+  }
+
   // ---- Step 4 ----
   for (const factor of project.systemicFactors) {
     if (factor.findingIds.length === 0) {

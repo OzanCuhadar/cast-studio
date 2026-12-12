@@ -230,6 +230,7 @@ export function applyDraft(
   }
 
   project = explainBrokenArrows(project);
+  project = violatedConstraints(project, start);
 
   for (const s of draft.systemicFactors) {
     if (!s.text.trim()) continue;
@@ -291,6 +292,24 @@ export function draftOffline(project: Project, options: DraftOptions = {}): Proj
     (p, report) => applyDraft(p, [report], offlineDraft(report), 'rules', options),
     project,
   );
+}
+
+/**
+ * A finding whose hazards have exactly one safety constraint violated that constraint. Findings
+ * with several candidates keep the gap: the engineer picks which rule was not enforced.
+ */
+export function violatedConstraints(project: Project, before?: Project): Project {
+  const old = new Set(before?.findings.map((f) => f.id) ?? []);
+  return {
+    ...project,
+    findings: project.findings.map((f) => {
+      if (old.has(f.id) || f.constraintIds.length > 0) return f;
+      const candidates = project.constraints.filter((c) =>
+        c.hazardIds.some((h) => f.hazardIds.includes(h)),
+      );
+      return candidates.length === 1 ? { ...f, constraintIds: [candidates[0]!.id] } : f;
+    }),
+  };
 }
 
 /** "Replace the analysis": the same analysis and reports, with every item and link removed. */

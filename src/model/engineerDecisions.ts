@@ -79,6 +79,7 @@ export type NewFromSentence =
   | 'components'
   | 'findings'
   | 'systemicFactors'
+  | 'assumptions'
   | 'recommendations';
 
 export const NEW_FROM_SENTENCE_LABEL: Record<NewFromSentence, string> = {
@@ -89,6 +90,7 @@ export const NEW_FROM_SENTENCE_LABEL: Record<NewFromSentence, string> = {
   components: 'Box in the control structure',
   findings: 'Finding for this box',
   systemicFactors: 'Systemic factor',
+  assumptions: 'Assumption that turned out false',
   recommendations: 'Recommendation',
 };
 
@@ -139,6 +141,7 @@ export function createItemFromPassage(
       ? { componentId, category: 'contribution', text: passage.text, hazardIds: [] }
       : null,
     systemicFactors: { category: 'other', text: passage.text, findingIds: [] },
+    assumptions: { text: passage.text },
   };
   if (!fields[kind]) return null;
   const created = addItem(project, kind as CollectionKey, fields[kind] as NewItem<CollectionKey>);

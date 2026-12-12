@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWaterTankExample } from '../examples/waterTank';
 import { nextCode } from './ids';
+import { FindingSchema, ProjectSchema } from './schema';
 import {
   addItem,
   createEmptyProject,
@@ -132,5 +133,42 @@ describe('toggleId', () => {
     const fixed = fixLinkCodes(broken);
     expect(fixed.links.find((l) => l.id === fb.id)!.code).toMatch(/^FB-\d+$/);
     expect(fixLinkCodes(project)).toBe(project);
+  });
+});
+
+describe('violated constraints', () => {
+  it('old files without constraintIds open with an empty list', () => {
+    const f = FindingSchema.parse({
+      id: 'f',
+      code: 'F-1',
+      componentId: 'c',
+      category: 'contribution',
+      text: '',
+      hazardIds: [],
+    });
+    expect(f.constraintIds).toEqual([]);
+  });
+  it('deleting a constraint removes it from findings', () => {
+    const p = createWaterTankExample();
+    const sc = p.constraints[0]!;
+    expect(p.findings.some((f) => f.constraintIds.includes(sc.id))).toBe(true);
+    const after = removeItem(p, 'constraints', sc.id);
+    expect(after.findings.some((f) => f.constraintIds.includes(sc.id))).toBe(false);
+  });
+});
+
+describe('assumptions', () => {
+  it('old files open without assumptions', () => {
+    const { assumptions, ...old } = createWaterTankExample();
+    void assumptions;
+    expect(ProjectSchema.parse(old).assumptions).toEqual([]);
+  });
+  it('get codes A-1, A-2 … and lose deleted boxes', () => {
+    const p = createWaterTankExample();
+    const r = addItem(p, 'assumptions', { text: 'Operators always read the log' });
+    expect(r.item.code).toBe('A-2');
+    const box = p.assumptions[0]!.componentIds[0]!;
+    const after = removeItem(r.project, 'components', box);
+    expect(after.assumptions[0]!.componentIds).not.toContain(box);
   });
 });

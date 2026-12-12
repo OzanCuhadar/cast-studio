@@ -5,7 +5,7 @@
  * - Without an item (the 📄 button or R): the full report. Click a sentence or select text
  *   across sentences, then "Link to…" any box, arrow, hazard … or make a new item from it.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import { Splitter } from '../../components/Splitter';
 import { Button, Code, Eyebrow } from '../../components/ui';
@@ -23,6 +23,8 @@ import { LEVEL_TONE, TONE_CLASS } from './documentTones';
 import type { Tone } from './documentTones';
 import { LEVEL_STYLE, LEVELS } from './levelStyles';
 import { ReportDocument } from './PdfView';
+import { ReportTabs } from './ReportTabs';
+import { useShownReport } from './shownReport';
 import type { TextSelection } from './PdfView';
 import { SentenceInfo } from './SentenceInfo';
 import { SentenceActions } from './SentenceActions';
@@ -319,19 +321,19 @@ function FullReportView({
   itemId: string | null;
   componentId?: string;
 }) {
-  const [reportIndex, setReportIndex] = useState(() => {
-    const first = ranked.find((r) => r.passage.id === focus);
-    return Math.max(
-      0,
-      project.reports.findIndex((rep) => rep.id === first?.reportId),
-    );
-  });
+  // The report is shared with the check page; a sentence to show first picks its report.
+  const [report, showReport] = useShownReport(project.reports);
+  const [focusReportId] = useState(
+    () => ranked.find((r) => r.passage.id === focus)?.reportId ?? null,
+  );
+  useEffect(() => {
+    if (focusReportId) showReport(focusReportId);
+  }, [focusReportId, showReport]);
   // The picked sentences: one click, or a text selection across several.
   const [selection, setSelection] = useState<TextSelection | null>(() =>
     focus ? { passageIds: [focus] } : null,
   );
   const openReport = useUiStore((s) => s.openReport);
-  const report = project.reports[reportIndex] ?? project.reports[0];
   // For one item: its ranked sentences. Reading the whole report: the engineer's pen colours,
   // and a green line under every sentence the analysis uses.
   const tones = useMemo(() => {
@@ -372,25 +374,15 @@ function FullReportView({
   return (
     <div>
       <div className="sticky -top-4 z-10 -mx-4 -mt-4 mb-3 space-y-2 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur">
-        {project.reports.length > 1 && (
-          <div className="mb-2 flex flex-wrap gap-1">
-            {project.reports.map((rep, i) => (
-              <button
-                key={rep.id}
-                type="button"
-                onClick={() => {
-                  setReportIndex(i);
-                  pick(null);
-                }}
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  i === reportIndex ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-ink/5'
-                }`}
-              >
-                {rep.name}
-              </button>
-            ))}
-          </div>
-        )}
+        <ReportTabs
+          reports={project.reports}
+          shownId={report.id}
+          onShow={(id) => {
+            showReport(id);
+            pick(null);
+          }}
+          className="mb-2"
+        />
         <PenBar
           onColour={pen.onColour(selectedIds)}
           legend={

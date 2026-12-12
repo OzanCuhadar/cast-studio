@@ -2,15 +2,25 @@
  * Traceability: each loss with its chain down to the fixes, so the engineer can follow
  * why a recommendation exists and see where the chain is broken.
  */
-import { useMemo } from 'react';
+import { Download } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { InReportButton } from '../../components/InReportButton';
-import { Code, EmptyState, PageHeader } from '../../components/ui';
+import { Button, Code, EmptyState, PageHeader } from '../../components/ui';
+import { lossChainCsv } from '../../export/csvExport';
+import { downloadText } from '../../export/download';
+import { projectFileName } from '../../export/jsonIO';
 import { STATUS_LABEL } from '../../model/labels';
 import { itemPath } from '../../model/navigation';
 import type { RecommendationStatus } from '../../model/schema';
-import { buildTraceTree, countBreaks } from '../../model/trace';
-import type { TraceNode } from '../../model/trace';
+import {
+  CHAIN_COLUMNS,
+  CHAIN_LABEL,
+  buildTraceTree,
+  countBreaks,
+  lossChains,
+} from '../../model/trace';
+import type { ChainRow, TraceNode } from '../../model/trace';
 import { useProject } from '../../store/projectStore';
 
 const KIND_WORD: Record<TraceNode['key'], string> = {
@@ -24,6 +34,7 @@ const KIND_WORD: Record<TraceNode['key'], string> = {
   components: 'Box',
   links: 'Arrow',
   questions: 'Question',
+  assumptions: 'Assumption',
 };
 
 const STATUS_STYLE: Record<RecommendationStatus, string> = {
@@ -36,6 +47,7 @@ export function TracePage() {
   const project = useProject();
   const tree = useMemo(() => buildTraceTree(project), [project]);
   const breaks = countBreaks(tree);
+  const [view, setView] = useState<'tree' | 'chain'>('tree');
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-8">
@@ -48,6 +60,51 @@ export function TracePage() {
             : `${breaks} break(s) in the chain are marked “! Missing”.`
         }`}
       />
+      {tree.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="radiogroup"
+            aria-label="View"
+            className="inline-flex rounded-full border border-line bg-surface p-0.5 text-sm font-semibold"
+          >
+            {(['tree', 'chain'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={view === v}
+                onClick={() => setView(v)}
+                className={`rounded-full px-3 py-1 transition ${
+                  view === v ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {v === 'tree' ? 'Tree' : 'Loss chain'}
+              </button>
+            ))}
+          </div>
+          {view === 'chain' && (
+            <>
+              <p className="mr-auto text-xs text-ink-soft">
+                One row per path: loss → hazard → the safety constraint that was not enforced → the
+                box and finding that show how → systemic flaw → fix.
+              </p>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  downloadText(
+                    `${projectFileName(project).replace(/\.cast\.json$/, '')}-loss-chain.csv`,
+                    lossChainCsv(project),
+                    'text/csv',
+                  )
+                }
+              >
+                <Download /> CSV
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      {view === 'chain' && tree.length > 0 && <ChainTable />}
       {tree.length === 0 && (
         <EmptyState>
           Add losses in{' '}
@@ -57,7 +114,7 @@ export function TracePage() {
           to see the chain.
         </EmptyState>
       )}
-      <ul className="space-y-3">
+      <ul className={view === 'tree' ? 'space-y-3' : 'hidden'}>
         {tree.map((node) => (
           <li key={node.id} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
             <TraceItem node={node} />
@@ -76,6 +133,15 @@ function TraceItem({ node }: { node: TraceNode }) {
         <Code>{node.code}</Code>
       </Link>
       <span className="text-xs font-semibold text-ink-soft">{KIND_WORD[node.key]}</span>
+      {node.box && (
+        <Link
+          to={itemPath(project, 'components', node.box.id)}
+          title={`Open ${node.box.code}`}
+          className="rounded-full bg-chip-box-bg px-2 py-0.5 text-xs font-semibold text-chip-box"
+        >
+          {node.box.name || node.box.code}
+        </Link>
+      )}
       <span className="min-w-0 flex-[1_1_14rem] text-sm">{node.label || 'Unnamed'}</span>
       {node.status && (
         <span
@@ -118,5 +184,70 @@ function TraceItem({ node }: { node: TraceNode }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+/** The loss chain: every path as one row, read left to right. */
+function ChainTable() {
+  const project = useProject();
+  const rows = useMemo(() => lossChains(project), [project]);
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-sm">
+      <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-xs text-ink-soft">
+            {CHAIN_COLUMNS.map((c) => (
+              <th key={c} className="px-3 py-2 font-semibold">
+                {CHAIN_LABEL[c]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-b border-line align-top last:border-0">
+              {CHAIN_COLUMNS.map((c) => (
+                <td key={c} className="px-3 py-2">
+                  <ChainCell row={row} column={c} project={project} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ChainCell({
+  row,
+  column,
+  project,
+}: {
+  row: ChainRow;
+  column: (typeof CHAIN_COLUMNS)[number];
+  project: ReturnType<typeof useProject>;
+}) {
+  const items = row.cells[column];
+  if (items.length === 0) {
+    return row.missing?.column === column ? (
+      <span className="rounded-md bg-missing-bg px-2 py-0.5 text-xs font-semibold text-missing">
+        ! Missing: {row.missing.text}
+      </span>
+    ) : null;
+  }
+  return (
+    <ul className="space-y-1">
+      {items.map((it) => (
+        <li key={it.id} className="flex items-start gap-1.5">
+          <Link to={itemPath(project, it.key, it.id)} title={`Open ${it.code}`}>
+            <Code>{it.code}</Code>
+          </Link>
+          <span className="line-clamp-3 text-xs" title={it.label}>
+            {it.label || 'Unnamed'}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

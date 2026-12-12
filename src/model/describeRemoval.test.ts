@@ -10,7 +10,7 @@ describe('describeRemoval', () => {
 
   it('names what a box takes with it', () => {
     expect(describeRemoval(project, 'components', id('C-2'))).toBe(
-      'Delete C-2 “Tank controller”? This also removes 4 arrows and 4 findings. 1 link to it will be removed.',
+      'Delete C-2 “Tank controller”? This also removes 4 arrows and 4 findings. 2 links to it will be removed.',
     );
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWaterTankExample } from '../examples/waterTank';
-import { buildTraceTree, countBreaks, involvedIn } from './trace';
+import { buildTraceTree, countBreaks, involvedIn, lossChains } from './trace';
 
 describe('involvedIn', () => {
   it('combines the chosen boxes with the boxes and arrows of the findings that show the flaw', () => {
@@ -35,7 +35,11 @@ describe('buildTraceTree', () => {
     const loss = tree[0]!;
     expect(loss.code).toBe('L-1');
     const h1 = find(loss.children, 'H-1')!;
-    expect(h1.children.map((c) => c.code)).toEqual(['SC-1', 'F-1', 'F-2', 'F-3']);
+    // Findings sit under the constraint they violate; the responsibility F-2 stays under H-1.
+    expect(h1.children.map((c) => c.code)).toEqual(['SC-1', 'F-2']);
+    const sc1 = find(h1.children, 'SC-1')!;
+    expect(sc1.children.map((c) => c.code)).toEqual(['F-1', 'F-3']);
+    expect(sc1.children[0]?.box?.code).toBe('C-2');
     const s1 = find(find(h1.children, 'F-1')!.children, 'S-1')!;
     expect(s1.children.map((c) => c.code)).toEqual(['R-1']);
     expect(s1.children[0]?.status).toBe('open');
@@ -55,5 +59,33 @@ describe('buildTraceTree', () => {
     const tree2 = buildTraceTree({ ...project, recommendations: [] });
     expect(find(tree2, 'F-1')?.breaks).toEqual(['No recommendation fixes this']);
     expect(find(tree2, 'F-2')?.breaks).toEqual([]); // a responsibility needs no fix
+  });
+});
+
+describe('lossChains', () => {
+  const codes = (row: ReturnType<typeof lossChains>[number]) =>
+    Object.values(row.cells).map((items) => items.map((i) => i.code).join('+'));
+
+  it('reads each path from the loss to its fix', () => {
+    const rows = lossChains(createWaterTankExample());
+    const full = rows.find((r) => r.cells.finding[0]?.code === 'F-1')!;
+    expect(codes(full)).toEqual(['L-1', 'H-1', 'SC-1', 'C-2', 'F-1', 'S-1', 'R-1']);
+    expect(full.missing).toBeUndefined();
+  });
+
+  it('says where a path stops', () => {
+    const project = createWaterTankExample();
+    const rows = lossChains(project);
+    const h2 = rows.find((r) => r.cells.hazard[0]?.code === 'H-2')!;
+    expect(h2.missing).toEqual({ column: 'constraint', text: 'No safety constraint' });
+    const unfixed = lossChains({ ...project, recommendations: [] });
+    expect(unfixed.find((r) => r.cells.finding[0]?.code === 'F-1')?.missing?.column).toBe('fix');
+    const unnamed = lossChains({
+      ...project,
+      findings: project.findings.map((f) => ({ ...f, constraintIds: [] })),
+    });
+    expect(unnamed.find((r) => r.cells.constraint[0]?.code === 'SC-1')?.missing?.column).toBe(
+      'finding',
+    );
   });
 });

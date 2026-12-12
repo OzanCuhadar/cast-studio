@@ -26,6 +26,7 @@ export const COLLECTION_KEYS: CollectionKey[] = [
   'systemicFactors',
   'recommendations',
   'questions',
+  'assumptions',
 ];
 
 export function allItems(project: Project): AnyItem[] {
@@ -72,6 +73,7 @@ const TYPE_LABEL: Record<CollectionKey, string> = {
   systemicFactors: 'Systemic factor',
   recommendations: 'Recommendation',
   questions: 'Question',
+  assumptions: 'Assumption',
 };
 
 export function describeItem(project: Project, id: string): ItemDescription | undefined {
