@@ -213,41 +213,43 @@ export function Layout() {
               );
             })}
             <div className="mx-2 my-3 border-t border-line" />
-            <button
-              type="button"
-              onClick={toggleReport}
-              disabled={ownReport}
-              aria-pressed={reportOpen && !ownReport}
-              title={
-                ownReport
-                  ? 'The report is open on this page'
-                  : open
-                    ? 'Show the report on the right (R)'
-                    : 'Report panel (R)'
-              }
-              aria-label={open ? undefined : 'Report panel'}
-              className={`flex w-full items-center gap-2.5 rounded-xl text-sm transition ${
-                open ? 'px-2.5 py-2' : 'justify-center p-2'
-              } ${
-                ownReport
-                  ? 'cursor-default text-ink-soft/50'
-                  : reportOpen
-                    ? 'bg-surface font-semibold text-ink ring-1 ring-line'
-                    : 'text-ink-soft hover:bg-surface/70 hover:text-ink'
-              }`}
-            >
-              <span className="flex size-6 shrink-0 items-center justify-center">
-                <PanelRight size={18} />
-              </span>
-              {open && (
-                <span className="min-w-0 flex-1 truncate text-left">
-                  Report panel
-                  <kbd className="ml-1.5 rounded border border-line px-1 font-mono text-[10px] text-ink-soft">
-                    R
-                  </kbd>
+            {!ownReport && project.reports.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleReport}
+                disabled={ownReport}
+                aria-pressed={reportOpen && !ownReport}
+                title={
+                  ownReport
+                    ? 'The report is open on this page'
+                    : open
+                      ? 'Show the report on the right (R)'
+                      : 'Report panel (R)'
+                }
+                aria-label={open ? undefined : 'Report panel'}
+                className={`flex w-full items-center gap-2.5 rounded-xl text-sm transition ${
+                  open ? 'px-2.5 py-2' : 'justify-center p-2'
+                } ${
+                  ownReport
+                    ? 'cursor-default text-ink-soft/50'
+                    : reportOpen
+                      ? 'bg-surface font-semibold text-ink ring-1 ring-line'
+                      : 'text-ink-soft hover:bg-surface/70 hover:text-ink'
+                }`}
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center">
+                  <PanelRight size={18} />
                 </span>
-              )}
-            </button>
+                {open && (
+                  <span className="min-w-0 flex-1 truncate text-left">
+                    Report panel
+                    <kbd className="ml-1.5 rounded border border-line px-1 font-mono text-[10px] text-ink-soft">
+                      R
+                    </kbd>
+                  </span>
+                )}
+              </button>
+            )}
             <NavItem
               to="/report"
               open={open}

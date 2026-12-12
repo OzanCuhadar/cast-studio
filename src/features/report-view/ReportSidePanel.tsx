@@ -36,7 +36,8 @@ export function ReportSidePanel() {
   const open = useUiStore((s) => s.reportOpen);
   const itemId = useUiStore((s) => s.reportItemId);
   const project = useProjectStore((s) => s.project);
-  if (!open || !project) return null;
+  // Without a report there is nothing to show; the sidebar offers "Report · + Add" instead.
+  if (!open || !project || project.reports.length === 0) return null;
   return <PanelBody project={project} itemId={itemId} />;
 }
 

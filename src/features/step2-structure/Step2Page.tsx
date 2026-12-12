@@ -32,7 +32,7 @@ import { CommentButton } from '../../components/CommentButton';
 import { downloadDiagramPng } from '../../export/diagramImage';
 import { projectFileName } from '../../export/jsonIO';
 import { Button, Code, Eyebrow, Label, Select, TextInput } from '../../components/ui';
-import { COMPONENT_KIND_LABEL, LINK_STATUS } from '../../model/labels';
+import { COMPONENT_KIND_LABEL, LINK_KIND_LABEL, LINK_STATUS, STEP_NAMES } from '../../model/labels';
 import {
   accidentPath,
   groupKey,
@@ -68,7 +68,6 @@ import { LINK_STYLE } from './handles';
 import { TEMPLATES } from '../../examples/templates';
 import type { Template } from '../../examples/templates';
 import { layoutArrows } from './edgeGeometry';
-import { STEP_NAMES } from '../../model/labels';
 import { DraftTag } from '../../components/DraftTag';
 
 const nodeTypes = { cast: CastNode };
@@ -101,6 +100,10 @@ export function Step2Page() {
   const applyTemplate = useProjectStore((s) => s.applyTemplate);
 
   const [selection, setSelection] = useState<Selection>(null);
+  /** Shown for a moment after an arrow was dropped next to every box. */
+  const [dropHint, setDropHint] = useState(false);
+  /** The engineer chose to draw without a template. */
+  const [blank, setBlank] = useState(false);
   // "Go to it" on a gap (?item=…): select that box or arrow once, and centre it below.
   const [params] = useSearchParams();
   const jumpItem = params.get('item');
@@ -271,10 +274,11 @@ export function Step2Page() {
    * box is always a disturbance. If the same arrow already exists, the new action joins it
    * (unless it still has an empty action: then that one is selected to be filled in).
    */
-  const createLink = (sourceId: string, targetId: string) => {
+  const createLink = (sourceId: string, targetId: string, chosen?: LinkKind) => {
     if (sourceId === targetId) return;
     const source = project.components.find((c) => c.id === sourceId);
-    const kind: LinkKind = source?.kind === 'environment' ? 'disturbance' : newArrowKind;
+    const kind: LinkKind =
+      source?.kind === 'environment' ? 'disturbance' : (chosen ?? newArrowKind);
     const key = groupKey({ kind, sourceId, targetId });
     const existing = groupLinks(project.links).find((g) =>
       g.links.some((l) => groupKey(l) === key),
@@ -309,6 +313,10 @@ export function Step2Page() {
       ?.closest('.react-flow__node');
     const targetId = box?.getAttribute('data-id');
     if (targetId) createLink(state.fromNode.id, targetId);
+    else {
+      setDropHint(true);
+      window.setTimeout(() => setDropHint(false), 3000);
+    }
   };
 
   /** New boxes go to the right of the existing diagram, so they never cover another box. */
@@ -399,9 +407,20 @@ export function Step2Page() {
             ids={active ? [active.boxId] : []}
           />
           <FocusCamera focusKey={jumpKey} ids={jumpItem ? [jumpItem] : []} />
-          {project.components.length === 0 && (
+          {dropHint && (
+            <Panel position="bottom-center">
+              <p
+                role="status"
+                className="rounded-full bg-ink px-3 py-1.5 text-xs text-paper shadow"
+              >
+                Drop the arrow on another component to connect them, or use “Connect to…”.
+              </p>
+            </Panel>
+          )}
+          {project.components.length === 0 && !blank && (
             <Panel position="top-center" className="!mt-20">
               <TemplatePicker
+                onBlank={() => setBlank(true)}
                 onPick={(template) => {
                   applyTemplate(template);
                   requestAnimationFrame(
@@ -583,6 +602,7 @@ export function Step2Page() {
           story={story}
           activeStep={active?.n ?? null}
           onStep={setActiveStep}
+          onConnect={(sourceId, targetId, kind) => createLink(sourceId, targetId, kind)}
         />
       )}
     </div>
@@ -596,7 +616,10 @@ function SidePanel({
   story,
   activeStep,
   onStep,
+  onConnect,
 }: {
+  /** "Connect to…": draws an arrow without dragging. */
+  onConnect: (sourceId: string, targetId: string, kind: LinkKind) => void;
   selection: Selection;
   onClear: () => void;
   /** Closes the panel, so the diagram gets the whole width. */
@@ -646,7 +669,7 @@ function SidePanel({
         <div className="space-y-3 rounded-xl border border-line p-3">
           <div className="flex items-center gap-2">
             <Code>{component.code}</Code>
-            <span className="text-sm font-semibold">Box</span>
+            <span className="text-sm font-semibold">Component</span>
             <span className="ml-auto">
               <span className="inline-flex gap-1">
                 <DraftTag itemId={component.id} />
@@ -679,6 +702,11 @@ function SidePanel({
               ))}
             </Select>
           </div>
+          <ConnectTo
+            from={component.id}
+            others={project.components.filter((c) => c.id !== component.id)}
+            onConnect={onConnect}
+          />
           <div className="flex gap-2">
             <Button variant="primary" onClick={() => navigate(`/step/3?component=${component.id}`)}>
               Open analysis →
@@ -703,12 +731,14 @@ function SidePanel({
       )}
 
       {!component && !group && !story && (
-        <div className="space-y-2 rounded-xl bg-mist/60 p-3 text-sm text-ink-soft">
-          <p className="font-semibold text-ink">How to draw</p>
+        <details className="space-y-2 rounded-xl bg-mist/60 p-3 text-sm text-ink-soft">
+          <summary className="cursor-pointer font-semibold text-ink">How to draw</summary>
           <ol className="list-decimal space-y-1 pl-5">
             <li>Add boxes with the buttons above the diagram.</li>
             <li>Choose the arrow type: control action, feedback, coordination or disturbance.</li>
-            <li>Drag from a dot on one box to another box.</li>
+            <li>
+              Drag from a dot on one box to another box, or select a box and use “Connect to…”.
+            </li>
             <li>Click a box or arrow to edit it. Press Delete to remove it.</li>
             <li>
               Several actions between the same boxes share one arrow: drag again or use “+ Add
@@ -732,7 +762,7 @@ function SidePanel({
             <span className="font-semibold text-arrow-disturbance">┅ Disturbance</span> ·{' '}
             <span className="font-semibold text-broken">⚠ Did not work at the time</span>
           </p>
-        </div>
+        </details>
       )}
 
       <div>
@@ -1030,7 +1060,13 @@ function ArrowPanel({ group, onClear }: { group: LinkGroup; onClear: () => void 
 }
 
 /** An empty diagram: start from the usual controllers of a kind of accident. */
-function TemplatePicker({ onPick }: { onPick: (template: Template) => void }) {
+function TemplatePicker({
+  onPick,
+  onBlank,
+}: {
+  onPick: (template: Template) => void;
+  onBlank: () => void;
+}) {
   return (
     <section
       aria-label="Start from a template"
@@ -1039,7 +1075,7 @@ function TemplatePicker({ onPick }: { onPick: (template: Template) => void }) {
       <h2 className="text-sm font-bold">Start from a template</h2>
       <p className="mt-0.5 text-xs text-ink-soft">
         The usual controllers, control actions and feedback for this kind of accident. Rename,
-        delete or add boxes afterwards. Or use “+ Box” to draw your own.
+        delete or add boxes afterwards.
       </p>
       <ul className="mt-3 space-y-1.5">
         {TEMPLATES.map((t) => (
@@ -1055,6 +1091,66 @@ function TemplatePicker({ onPick }: { onPick: (template: Template) => void }) {
           </li>
         ))}
       </ul>
+      <div className="mt-3 flex justify-end">
+        <Button variant="ghost" onClick={onBlank}>
+          Start blank
+        </Button>
+      </div>
     </section>
+  );
+}
+
+/** Draws an arrow from the selected component without dragging (also by keyboard). */
+function ConnectTo({
+  from,
+  others,
+  onConnect,
+}: {
+  from: string;
+  others: { id: string; code: string; name: string }[];
+  onConnect: (sourceId: string, targetId: string, kind: LinkKind) => void;
+}) {
+  const [target, setTarget] = useState('');
+  const [kind, setKind] = useState<LinkKind>('control');
+  if (others.length === 0) return null;
+  return (
+    <div>
+      <Label htmlFor="connect-to">Connect to…</Label>
+      <div className="flex gap-1.5">
+        <Select
+          id="connect-to"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          aria-label="Component to connect to"
+        >
+          <option value="">Choose a component</option>
+          {others.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.code} · {c.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as LinkKind)}
+          aria-label="Type of the new arrow"
+        >
+          {(Object.keys(LINK_KIND_LABEL) as LinkKind[]).map((k) => (
+            <option key={k} value={k}>
+              {LINK_KIND_LABEL[k]}
+            </option>
+          ))}
+        </Select>
+        <Button
+          disabled={!target}
+          onClick={() => {
+            onConnect(from, target, kind);
+            setTarget('');
+          }}
+        >
+          Add
+        </Button>
+      </div>
+    </div>
   );
 }
