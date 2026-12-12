@@ -9,6 +9,7 @@
 import { CONTROL_LEVEL, LINK_KIND_LABEL, itemLabel } from '../model/labels';
 import type { ControlLink, Project } from '../model/schema';
 import { lintBlame } from './blameLinter';
+import { allItems } from '../model/items';
 
 export type CastStep = 1 | 2 | 3 | 4 | 5;
 export type Severity = 'missing' | 'check';
@@ -378,5 +379,11 @@ export function checkProject(project: Project): Gap[] {
     });
   }
 
-  return gaps;
+  // An item with no words yet is still being written: no warnings about it until it has some.
+  const blank = new Set(
+    allItems(project)
+      .filter((i) => i.key !== 'links' && i.key !== 'components' && !i.label.trim())
+      .map((i) => i.id),
+  );
+  return gaps.filter((g) => !g.itemId || !blank.has(g.itemId));
 }

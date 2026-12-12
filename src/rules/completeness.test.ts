@@ -272,3 +272,12 @@ describe('CAST checks from the tutorial', () => {
     );
   });
 });
+
+describe('items still being written', () => {
+  it('gives no warnings about an item with no words yet', () => {
+    const empty = addItem(createEmptyProject('T'), 'losses', { text: '' }).project;
+    expect(checkProject(empty).some((g) => g.rule === 'loss-without-hazard')).toBe(false);
+    const written = updateItem(empty, 'losses', empty.losses[0]!.id, { text: 'Injury' });
+    expect(checkProject(written).some((g) => g.rule === 'loss-without-hazard')).toBe(true);
+  });
+});

@@ -184,7 +184,7 @@ export function Step5Page() {
                   <TextInput
                     id={`${rec.id}-side`}
                     value={rec.sideEffects}
-                    placeholder="e.g. The interlock could stop the pump when the tank is low"
+                    placeholder="e.g. The new check could slow down an urgent stop"
                     onChange={(e) =>
                       update('recommendations', rec.id, { sideEffects: e.target.value })
                     }
@@ -197,7 +197,7 @@ export function Step5Page() {
                   <TextInput
                     id={`${rec.id}-indicator`}
                     value={rec.leadingIndicator}
-                    placeholder="e.g. Stale-data warnings per month; yearly test of the warning"
+                    placeholder="e.g. Overridden warnings per month; a yearly test"
                     onChange={(e) =>
                       update('recommendations', rec.id, { leadingIndicator: e.target.value })
                     }

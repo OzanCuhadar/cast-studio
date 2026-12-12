@@ -6,7 +6,6 @@ import { Link, useSearchParams } from 'react-router';
 import { BlameHint } from '../../components/BlameHint';
 import { HintChips } from '../../components/HintChips';
 import { GapList } from '../../components/GapList';
-import { BeliefGapsCard } from './BeliefGapsCard';
 import { LinkChips } from '../../components/LinkChips';
 import {
   Button,
@@ -52,7 +51,6 @@ export function Step3Page() {
         title={STEP_NAMES[3].full}
         description="Every component in the control structure gets its own analysis. Don’t stop at “they made a mistake”: explain why the behaviour made sense to them at the time."
       />
-      {project.components.length > 0 && <BeliefGapsCard />}
 
       {project.components.length === 0 ? (
         <EmptyState>
@@ -168,17 +166,19 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
               </Button>
             }
           >
-            <HintChips
-              hints={HINT_WORDS[category]}
-              onPick={(hint) =>
-                add('findings', {
-                  componentId: component.id,
-                  category,
-                  text: `${hint}: `,
-                  hazardIds: [],
-                })
-              }
-            />
+            {items.length === 0 && (
+              <HintChips
+                hints={HINT_WORDS[category]}
+                onPick={(hint) =>
+                  add('findings', {
+                    componentId: component.id,
+                    category,
+                    text: `${hint}: `,
+                    hazardIds: [],
+                  })
+                }
+              />
+            )}
             {items.length === 0 && <EmptyState>Nothing written yet.</EmptyState>}
             <ul className="space-y-3">
               {items.map((finding) => (
@@ -203,7 +203,7 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                             <Label htmlFor={`${finding.id}-believed`}>It believed…</Label>
                             <TextInput
                               id={`${finding.id}-believed`}
-                              placeholder="e.g. the level was 62 %"
+                              placeholder="e.g. the reading on the screen was current"
                               value={finding.believed}
                               onChange={(e) =>
                                 update('findings', finding.id, {
@@ -220,7 +220,7 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                             <Label htmlFor={`${finding.id}-actually`}>But actually…</Label>
                             <TextInput
                               id={`${finding.id}-actually`}
-                              placeholder="e.g. the tank was almost full"
+                              placeholder="e.g. the reading was 10 minutes old"
                               value={finding.actually}
                               onChange={(e) =>
                                 update('findings', finding.id, {
@@ -283,31 +283,37 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                         update('findings', finding.id, { linkIds: toggleId(finding.linkIds, id) })
                       }
                     />
-                    <LinkChips
-                      label="Events"
-                      options={eventOptions}
-                      selected={finding.eventIds}
-                      emptyText="no events in step 1"
-                      onToggle={(id) =>
-                        update('findings', finding.id, { eventIds: toggleId(finding.eventIds, id) })
-                      }
-                    />
-                    <LinkChips
-                      label="Answers"
-                      options={project.questions}
-                      selected={project.questions
-                        .filter((q) => q.answeredByIds.includes(finding.id))
-                        .map((q) => q.id)}
-                      emptyText="no questions in step 1"
-                      onToggle={(id) => {
-                        const q = project.questions.find((x) => x.id === id);
-                        if (q) {
-                          update('questions', id, {
-                            answeredByIds: toggleId(q.answeredByIds, finding.id),
-                          });
+                    {eventOptions.length > 0 && (
+                      <LinkChips
+                        label="Events"
+                        options={eventOptions}
+                        selected={finding.eventIds}
+                        emptyText="no events in step 1"
+                        onToggle={(id) =>
+                          update('findings', finding.id, {
+                            eventIds: toggleId(finding.eventIds, id),
+                          })
                         }
-                      }}
-                    />
+                      />
+                    )}
+                    {project.questions.length > 0 && (
+                      <LinkChips
+                        label="Answers"
+                        options={project.questions}
+                        selected={project.questions
+                          .filter((q) => q.answeredByIds.includes(finding.id))
+                          .map((q) => q.id)}
+                        emptyText="no questions in step 1"
+                        onToggle={(id) => {
+                          const q = project.questions.find((x) => x.id === id);
+                          if (q) {
+                            update('questions', id, {
+                              answeredByIds: toggleId(q.answeredByIds, finding.id),
+                            });
+                          }
+                        }}
+                      />
+                    )}
                   </div>
                 </li>
               ))}

@@ -174,7 +174,7 @@ export function itemLabel(item: { code: string; text?: string; name?: string }, 
  */
 export const HINT_WORDS: Record<FindingCategory, string[]> = {
   responsibility: [
-    'Keep the level below the limit',
+    'Keep the process within safe limits',
     'Stop the process when unsafe',
     'Report problems upward',
     'Check before restarting',

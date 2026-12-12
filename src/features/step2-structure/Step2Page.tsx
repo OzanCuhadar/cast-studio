@@ -73,10 +73,10 @@ import { DraftTag } from '../../components/DraftTag';
 
 const nodeTypes = { cast: CastNode };
 const LINK_PLACEHOLDER: Record<LinkKind, string> = {
-  control: 'e.g. Close valve',
-  feedback: 'e.g. Level reading',
+  control: 'e.g. Stop the process',
+  feedback: 'e.g. Status reading',
   coordination: 'e.g. Shift handover',
-  disturbance: 'e.g. Heavy rain inflow',
+  disturbance: 'e.g. Outside load',
 };
 const edgeTypes = { cast: CastEdge };
 
@@ -996,7 +996,7 @@ function ArrowPanel({ group, onClear }: { group: LinkGroup; onClear: () => void 
             {link.status !== 'worked' && (
               <TextInput
                 aria-label={`${link.code} what was wrong`}
-                placeholder="What was wrong at the time? e.g. reading came 10 min late"
+                placeholder="What was wrong at the time? e.g. it came too late"
                 value={link.statusNote}
                 onChange={(e) => update('links', link.id, { statusNote: e.target.value })}
               />

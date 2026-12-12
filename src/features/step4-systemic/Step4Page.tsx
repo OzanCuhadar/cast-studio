@@ -280,7 +280,7 @@ function AssumptionsCard() {
                   <Label htmlFor={`${a.id}-indicator`}>What to watch</Label>
                   <TextInput
                     id={`${a.id}-indicator`}
-                    placeholder="e.g. share of shifts with phone use"
+                    placeholder="e.g. how often a warning is overridden"
                     value={a.indicator}
                     onChange={(e) => update('assumptions', a.id, { indicator: e.target.value })}
                   />
