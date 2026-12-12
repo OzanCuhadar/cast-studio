@@ -15,3 +15,5 @@ test-files/
 # Private planning documents (kept on our own computers, not public)
 docs/business/
 docs/team/cast-studio-plan.*
+docs/ux-audit.md
+docs/ux-audit-notes.md
