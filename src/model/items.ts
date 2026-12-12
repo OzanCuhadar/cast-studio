@@ -13,6 +13,9 @@ export interface AnyItem {
   code: string;
   /** The item's main words: name, text, description or arrow label. */
   label: string;
+  /** Set for drafted items: who drafted it, and whether the engineer has checked it. */
+  origin?: 'ai' | 'rules';
+  checked?: boolean;
 }
 
 export const COLLECTION_KEYS: CollectionKey[] = [
@@ -31,11 +34,15 @@ export const COLLECTION_KEYS: CollectionKey[] = [
 
 export function allItems(project: Project): AnyItem[] {
   return COLLECTION_KEYS.flatMap((key) =>
-    (project[key] as { id: string; code: string }[]).map((item) => ({
+    (
+      project[key] as { id: string; code: string; origin?: 'ai' | 'rules'; checked?: boolean }[]
+    ).map((item) => ({
       key,
       id: item.id,
       code: item.code,
       label: labelOf(item),
+      origin: item.origin,
+      checked: item.checked,
     })),
   );
 }

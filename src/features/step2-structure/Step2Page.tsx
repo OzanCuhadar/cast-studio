@@ -69,6 +69,7 @@ import { TEMPLATES } from '../../examples/templates';
 import type { Template } from '../../examples/templates';
 import { layoutArrows } from './edgeGeometry';
 import { STEP_NAMES } from '../../model/labels';
+import { DraftTag } from '../../components/DraftTag';
 
 const nodeTypes = { cast: CastNode };
 const LINK_PLACEHOLDER: Record<LinkKind, string> = {
@@ -648,6 +649,7 @@ function SidePanel({
             <span className="text-sm font-semibold">Box</span>
             <span className="ml-auto">
               <span className="inline-flex gap-1">
+                <DraftTag itemId={component.id} />
                 <CommentButton itemId={component.id} label={component.name} />
                 <InReportButton itemId={component.id} label={component.name} />
               </span>
@@ -987,6 +989,7 @@ function ArrowPanel({ group, onClear }: { group: LinkGroup; onClear: () => void 
                   </option>
                 ))}
               </Select>
+              <DraftTag itemId={link.id} />
               <CommentButton itemId={link.id} label={link.code} />
               <InReportButton itemId={link.id} label={link.code} />
             </div>

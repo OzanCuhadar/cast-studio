@@ -33,6 +33,7 @@ import { NEEDS_FIX, checkProject } from '../../rules/completeness';
 import { handbookQuestions, questionAbout } from '../../rules/handbookQuestions';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { plural, STEP_NAMES } from '../../model/labels';
+import { DraftTag } from '../../components/DraftTag';
 
 const UCA_TYPES = Object.keys(UCA_LABEL) as UcaType[];
 
@@ -136,6 +137,7 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
         <span className="text-sm text-ink-soft">· {COMPONENT_KIND_LABEL[component.kind]}</span>
         <span className="ml-auto">
           <span className="inline-flex gap-1">
+            <DraftTag itemId={component.id} />
             <CommentButton itemId={component.id} label={component.name} />
             <InReportButton itemId={component.id} label={component.name} />
           </span>
@@ -235,6 +237,7 @@ function ComponentAnalysis({ component }: { component: CastComponent }) {
                       )}
                     </div>
                     <span className="inline-flex gap-1">
+                      <DraftTag itemId={finding.id} />
                       <CommentButton itemId={finding.id} label={finding.code} />
                       <InReportButton itemId={finding.id} label={finding.code} />
                     </span>

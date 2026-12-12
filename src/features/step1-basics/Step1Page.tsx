@@ -21,6 +21,7 @@ import { toggleId } from '../../model/operations';
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { STEP_NAMES } from '../../model/labels';
+import { DraftTag } from '../../components/DraftTag';
 
 export function Step1Page() {
   const project = useProject();
@@ -114,6 +115,7 @@ function LossesSection() {
               onChange={(e) => update('losses', loss.id, { text: e.target.value })}
             />
             <span className="inline-flex gap-1">
+              <DraftTag itemId={loss.id} />
               <CommentButton itemId={loss.id} label={loss.code} />
               <InReportButton itemId={loss.id} label={loss.code} />
             </span>
@@ -158,6 +160,7 @@ function HazardsSection() {
                 onChange={(e) => update('hazards', hazard.id, { text: e.target.value })}
               />
               <span className="inline-flex gap-1">
+                <DraftTag itemId={hazard.id} />
                 <CommentButton itemId={hazard.id} label={hazard.code} />
                 <InReportButton itemId={hazard.id} label={hazard.code} />
               </span>
@@ -216,6 +219,7 @@ function ConstraintsSection() {
                 onChange={(e) => update('constraints', constraint.id, { text: e.target.value })}
               />
               <span className="inline-flex gap-1">
+                <DraftTag itemId={constraint.id} />
                 <CommentButton itemId={constraint.id} label={constraint.code} />
                 <InReportButton itemId={constraint.id} label={constraint.code} />
               </span>
@@ -303,6 +307,7 @@ function TimelineSection() {
               + Question
             </Button>
             <span className="inline-flex gap-1">
+              <DraftTag itemId={event.id} />
               <CommentButton itemId={event.id} label={event.code} />
               <InReportButton itemId={event.id} label={event.code} />
             </span>

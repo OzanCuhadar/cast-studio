@@ -16,6 +16,7 @@ import { addItem, createEmptyProject } from '../model/operations';
 import { NEEDS_FIX } from '../rules/completeness';
 import { critiqueOf, offlineDraft } from './offlineDraft';
 import type { EvidenceLink, Project, Report, Suggestion } from '../model/schema';
+import { markDrafted } from '../model/draftMarks';
 
 /** At most this many evidence links per item, so a box doesn't light up half the report. */
 const MAX_EVIDENCE = 6;
@@ -276,9 +277,10 @@ export function applyDraft(
   const positions = layoutByHierarchy(project.components, project.links);
   // When merging, the boxes already drawn keep their place; only new ones are placed.
   const placed = new Set(merge ? start.components.map((c) => c.id) : []);
+  const marked = markDrafted(start, project, source);
   return {
-    ...project,
-    components: project.components.map((c) =>
+    ...marked,
+    components: marked.components.map((c) =>
       placed.has(c.id) ? c : { ...c, position: positions[c.id] ?? c.position },
     ),
     evidence: [...project.evidence, ...evidence],

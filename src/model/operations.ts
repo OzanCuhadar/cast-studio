@@ -13,6 +13,7 @@ import type {
   Project,
   SystemInfo,
 } from './schema';
+import { WORD_FIELDS } from './draftMarks';
 
 /** Prefix of the human code for each list. Links use CA (control action) or FB (feedback). */
 /** Code prefix of each arrow kind: CA-1, FB-1, CO-1, D-1. */
@@ -106,9 +107,19 @@ export function updateItem<K extends CollectionKey>(
     );
   }
   const list = project[key] as ItemOf<K>[];
+  // Editing the words of a drafted item means the engineer has looked at it.
+  const words = Object.keys(patch).some((field) => WORD_FIELDS.has(field));
   return {
     ...project,
-    [key]: list.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    [key]: list.map((item) =>
+      item.id !== id
+        ? item
+        : {
+            ...item,
+            ...patch,
+            ...(words && 'origin' in item && item.origin ? { checked: true } : {}),
+          },
+    ),
   };
 }
 

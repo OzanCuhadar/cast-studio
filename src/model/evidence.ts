@@ -121,10 +121,15 @@ export function applySuggestion(project: Project, suggestionId: string): Project
   const valid = ITEM_SCHEMA[key].safeParse({ ...fields, id: 'x', code: 'x' }).success;
   if (!valid) return project;
 
+  // The engineer accepted it, so it counts as checked; it still says who proposed it.
+  const marks = { origin: suggestion.source ?? 'ai', checked: true };
   const created = addItem(
     project,
     key as CollectionKey,
-    fields as unknown as NewItem<CollectionKey>,
+    {
+      ...fields,
+      ...marks,
+    } as unknown as NewItem<CollectionKey>,
   );
   let next = created.project;
   const newIds = [created.item.id];

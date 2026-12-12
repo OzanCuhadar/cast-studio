@@ -16,6 +16,7 @@ import type { CastStep } from '../../rules/completeness';
 import { readiness } from '../../rules/readiness';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { plural, STEP_NAMES } from '../../model/labels';
+import { draftCounts } from '../../model/draftMarks';
 
 const STEP_TITLES = Object.fromEntries(
   Object.entries(STEP_NAMES).map(([step, name]) => [step, name.full]),
@@ -127,6 +128,7 @@ export function ReviewPage() {
 function ReadinessCard({ blameCount }: { blameCount: number }) {
   const project = useProject();
   const { percent, checks, byStep } = useMemo(() => readiness(project), [project]);
+  const drafts = useMemo(() => draftCounts(project), [project]);
   return (
     <Card
       title={`Readiness: ${percent} %`}
@@ -166,6 +168,16 @@ function ReadinessCard({ blameCount }: { blameCount: number }) {
           </div>
         ))}
       </div>
+      {drafts.unchecked > 0 && (
+        <p className="mt-3 rounded-xl bg-check-bg px-3 py-2 text-sm">
+          <span className="font-semibold">
+            {plural(drafts.unchecked, 'drafted item')} not checked yet
+          </span>{' '}
+          ({drafts.ai} by Claude, {drafts.rules} by rules in total). They show “AI draft” or “Rules
+          draft” in the steps: read each one, then click “Checked” or edit it. The exports mark them
+          as not checked.
+        </p>
+      )}
       {blameCount > 0 && (
         <p className="mt-3 rounded-xl bg-warm-bg px-3 py-2 text-sm">
           <span className="font-semibold">

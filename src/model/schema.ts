@@ -11,17 +11,27 @@ import { z } from 'zod';
 
 const id = z.string().min(1);
 
+/**
+ * Who wrote an item: a draft by Claude ("ai") or by our rules ("rules"). Missing means the
+ * engineer wrote it. `checked` is set when the engineer has looked at a drafted item: they
+ * ticked it, edited its words, or accepted it from the report check.
+ */
+export const OriginSchema = z.enum(['ai', 'rules']);
+const draftMarks = { origin: OriginSchema.optional(), checked: z.boolean().optional() };
+
 // ---- Step 1: basic information ---------------------------------------------
 
 export const LossSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   text: z.string(),
 });
 
 export const HazardSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   text: z.string(),
   /** Losses this hazard can lead to. */
   lossIds: z.array(id),
@@ -30,6 +40,7 @@ export const HazardSchema = z.object({
 export const ConstraintSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   text: z.string(),
   /** Hazards this safety constraint prevents. */
   hazardIds: z.array(id),
@@ -38,6 +49,7 @@ export const ConstraintSchema = z.object({
 export const TimelineEventSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   time: z.string(),
   actor: z.string(),
   description: z.string(),
@@ -57,6 +69,7 @@ export const ComponentKindSchema = z.enum([
 export const ComponentSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   name: z.string(),
   kind: ComponentKindSchema,
   /** Position on the diagram canvas. */
@@ -78,6 +91,7 @@ export const LinkStatusSchema = z.enum(['worked', 'inadequate', 'missing']);
 export const ControlLinkSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   kind: LinkKindSchema,
   sourceId: id,
   targetId: id,
@@ -109,6 +123,7 @@ export const UcaTypeSchema = z.enum([
 export const FindingSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   componentId: id,
   category: FindingCategorySchema,
   text: z.string(),
@@ -132,6 +147,7 @@ export const FindingSchema = z.object({
 export const QuestionSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   text: z.string(),
   eventIds: z.array(id).default([]),
   answeredByIds: z.array(id).default([]),
@@ -157,6 +173,7 @@ export const SystemicCategorySchema = z.enum([
 export const AssumptionSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   /** What was assumed. */
   text: z.string(),
   /** What showed it was false. */
@@ -171,6 +188,7 @@ export const AssumptionSchema = z.object({
 export const SystemicFactorSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   category: SystemicCategorySchema,
   text: z.string(),
   findingIds: z.array(id),
@@ -193,6 +211,7 @@ export const ControlLevelSchema = z.enum([
 export const RecommendationSchema = z.object({
   id,
   code: z.string(),
+  ...draftMarks,
   text: z.string(),
   /** Findings and systemic factors this recommendation fixes. */
   addressesIds: z.array(id),
@@ -397,6 +416,7 @@ export type Passage = z.infer<typeof PassageSchema>;
 export type Report = z.infer<typeof ReportSchema>;
 export type EvidenceLink = z.infer<typeof EvidenceLinkSchema>;
 export type Suggestion = z.infer<typeof SuggestionSchema>;
+export type Origin = z.infer<typeof OriginSchema>;
 export type Project = z.infer<typeof ProjectSchema>;
 /** A project as written by hand or read from a file: fields with defaults may be left out. */
 export type ProjectInput = z.input<typeof ProjectSchema>;

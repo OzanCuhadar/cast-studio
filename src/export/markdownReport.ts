@@ -22,6 +22,7 @@ import type { ControlLink, FindingCategory, LinkKind, Project } from '../model/s
 import { checkProject } from '../rules/completeness';
 import { STEP_NAMES } from '../model/labels';
 import { APP_NAME_VERSION } from '../appVersion';
+import { draftNote, draftSummary } from '../model/draftMarks';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -38,7 +39,11 @@ const codes = (project: Project, ids: string[]) =>
 /** " (report 2.3, 2.5)" when the item is backed by report sentences. */
 function sources(project: Project, itemId: string): string {
   const passages = linkedPassages(project, itemId);
-  return passages.length > 0 ? ` _(report ${passages.join(', ')})_` : '';
+  const draft = draftNote(findItem(project, itemId) ?? {});
+  return (
+    (passages.length > 0 ? ` _(report ${passages.join(', ')})_` : '') +
+    (draft ? ` _${draft.trim()}_` : '')
+  );
 }
 
 /** Mermaid arrow per kind: solid control, dotted feedback, two-way coordination, thick disturbance. */
@@ -85,6 +90,7 @@ export function buildMarkdownReport(project: Project, now = new Date()): string 
     `_CAST analysis (Causal Analysis based on System Theory), exported from ${APP_NAME_VERSION} on ${now.toISOString().slice(0, 10)}._`,
     '',
   );
+  if (draftSummary(project)) push(`_${draftSummary(project)}_`, '');
 
   // ---- Step 1 ----
   push(`## 1 ${STEP_NAMES[1].full}`, '');

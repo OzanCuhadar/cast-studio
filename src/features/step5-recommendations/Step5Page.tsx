@@ -23,6 +23,7 @@ import type { ControlLevel, Priority, RecommendationStatus } from '../../model/s
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { STEP_NAMES } from '../../model/labels';
+import { DraftTag } from '../../components/DraftTag';
 
 export function Step5Page() {
   const project = useProject();
@@ -135,6 +136,7 @@ export function Step5Page() {
                   />
                 </div>
                 <span className="inline-flex gap-1">
+                  <DraftTag itemId={rec.id} />
                   <CommentButton itemId={rec.id} label={rec.code} />
                   <InReportButton itemId={rec.id} label={rec.code} />
                 </span>

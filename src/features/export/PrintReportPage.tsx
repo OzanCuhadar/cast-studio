@@ -28,6 +28,7 @@ import { checkProject } from '../../rules/completeness';
 import { useProject } from '../../store/projectStore';
 import { STEP_NAMES } from '../../model/labels';
 import { APP_NAME_VERSION } from '../../appVersion';
+import { draftNote, draftSummary } from '../../model/draftMarks';
 
 const CATEGORIES = Object.keys(FINDING_CATEGORY) as FindingCategory[];
 
@@ -56,6 +57,9 @@ export function PrintReportPage() {
         CAST analysis (Causal Analysis based on System Theory) · {APP_NAME_VERSION} ·{' '}
         {new Date().toISOString().slice(0, 10)}
       </p>
+      {draftSummary(project) && (
+        <p className="mt-1 text-xs text-ink-soft">{draftSummary(project)}</p>
+      )}
 
       <Section title={`1 ${STEP_NAMES[1].full}`}>
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
@@ -381,6 +385,7 @@ function Line({
   id: string;
 }) {
   const passages = linkedPassages(project, id);
+  const draft = draftNote(findItem(project, id) ?? {});
   return (
     <p className="mt-0.5">
       <span className="mr-1.5 font-mono text-xs font-bold">{code}</span>
@@ -389,6 +394,7 @@ function Line({
       {passages.length > 0 && (
         <span className="text-xs text-ink-soft italic"> (report {passages.join(', ')})</span>
       )}
+      {draft && <span className="text-xs font-semibold text-check">{draft}</span>}
     </p>
   );
 }

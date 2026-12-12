@@ -30,6 +30,7 @@ import { involvedIn } from '../../model/trace';
 import { checkProject } from '../../rules/completeness';
 import { useProject, useProjectStore } from '../../store/projectStore';
 import { STEP_NAMES } from '../../model/labels';
+import { DraftTag } from '../../components/DraftTag';
 
 const CATEGORIES = Object.keys(SYSTEMIC_CATEGORY) as SystemicCategory[];
 
@@ -151,6 +152,7 @@ export function Step4Page() {
                       <Crosshair /> {focused === factor.id ? 'Focused' : 'Show'}
                     </Button>
                     <span className="inline-flex gap-1">
+                      <DraftTag itemId={factor.id} />
                       <CommentButton itemId={factor.id} label={factor.code} />
                       <InReportButton itemId={factor.id} label={factor.code} />
                     </span>
@@ -285,6 +287,7 @@ function AssumptionsCard() {
                 </div>
               </div>
               <span className="inline-flex gap-1 pt-5">
+                <DraftTag itemId={a.id} />
                 <CommentButton itemId={a.id} label={a.code} />
                 <InReportButton itemId={a.id} label={a.code} />
               </span>

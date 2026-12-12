@@ -36,6 +36,7 @@ import { checkProject } from '../rules/completeness';
 import { CHAIN_COLUMNS, CHAIN_LABEL, lossChains } from '../model/trace';
 import { STEP_NAMES } from '../model/labels';
 import { APP_NAME_VERSION } from '../appVersion';
+import { draftNote, draftSummary } from '../model/draftMarks';
 
 export type Block =
   | { kind: 'h1' | 'h2' | 'h3'; text: string }
@@ -53,7 +54,10 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
   const source = (id: string) => {
     const p = linkedPassages(project, id);
-    return p.length > 0 ? `report ${p.join(', ')}` : '';
+    const draft = draftNote(findItem(project, id) ?? {})
+      .trim()
+      .replace(/^\(|\)$/g, '');
+    return join(p.length > 0 ? `report ${p.join(', ')}` : '', draft);
   };
   const none = () => out.push({ kind: 'p', text: 'None yet.', muted: true });
   const name = (id: string) => project.components.find((c) => c.id === id)?.name || '?';
@@ -65,6 +69,9 @@ export function wordBlocks(project: Project, now = new Date()): Block[] {
       text: `CAST analysis (Causal Analysis based on System Theory), exported from ${APP_NAME_VERSION} on ${now.toISOString().slice(0, 10)}.`,
       muted: true,
     },
+    ...(draftSummary(project)
+      ? [{ kind: 'p' as const, text: draftSummary(project), muted: true }]
+      : []),
   );
 
   // ---- Step 1 ----

@@ -10,6 +10,7 @@ import { LinkChips } from '../../components/LinkChips';
 import { Button, Card, Code, EmptyState, TextInput } from '../../components/ui';
 import { toggleId } from '../../model/operations';
 import { useProject, useProjectStore } from '../../store/projectStore';
+import { DraftTag } from '../../components/DraftTag';
 
 export function QuestionsSection() {
   const { questions, events, findings } = useProject();
@@ -41,6 +42,7 @@ export function QuestionsSection() {
                 onChange={(e) => update('questions', q.id, { text: e.target.value })}
               />
               <span className="inline-flex gap-1">
+                <DraftTag itemId={q.id} />
                 <CommentButton itemId={q.id} label={q.code} />
                 <InReportButton itemId={q.id} label={q.code} />
               </span>
