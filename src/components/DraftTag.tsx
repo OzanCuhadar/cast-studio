@@ -8,7 +8,10 @@ import { findItem } from '../model/items';
 import { useProjectStore } from '../store/projectStore';
 
 export function DraftTag({ itemId }: { itemId: string }) {
-  const item = useProjectStore((s) => (s.project ? findItem(s.project, itemId) : undefined));
+  // Select the project (a stable reference), then look the item up: findItem builds a new
+  // object each call, which as a store selector would re-render forever.
+  const project = useProjectStore((s) => s.project);
+  const item = project ? findItem(project, itemId) : undefined;
   const update = useProjectStore((s) => s.update);
   if (!item || !isUncheckedDraft(item)) return null;
   return (
